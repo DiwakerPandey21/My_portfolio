@@ -1,7 +1,40 @@
 // ════════════════════════════════════════════════
-//  DP_OS v4.2 — CENTRALIZED DATA & VECTOR ICONS
+//  DP_OS v4.2 — CENTRALIZED DATA & VECTOR BRAND SYSTEM
 //  Single source of truth for OS, Finder, Terminal, Resume & Spotlight
 // ════════════════════════════════════════════════
+
+var IM = {
+  av: 'assets/portrait.jpg',
+  wall: 'assets/portrait.jpg',
+  p1: 'assets/portrait.jpg'
+};
+window.DP_BASE_WALL = 'assets/portrait.jpg';
+
+// Bespoke architectural DP monogram logo (64x64 viewBox)
+function dpBrandLogoSvg(size, animated) {
+  var sz = size || 20;
+  var cls = animated ? 'dp-brand-svg dp-logo-anim' : 'dp-brand-svg';
+  var gid = animated ? 'Boot' : 'Ui';
+  return '<svg class="' + cls + '" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+    '<defs>' +
+      '<linearGradient id="dpBg' + gid + '" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#171923"/><stop offset="100%" stop-color="#090A10"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="dpFrame' + gid + '" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#FF9500" stop-opacity="0.85"/>' +
+        '<stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.22"/>' +
+        '<stop offset="100%" stop-color="#00D1FF" stop-opacity="0.55"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="dpAmber' + gid + '" x1="34" y1="18" x2="54" y2="46" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#FFB84D"/><stop offset="100%" stop-color="#FF8800"/>' +
+      '</linearGradient>' +
+    '</defs>' +
+    '<rect class="dp-logo-frame" x="4" y="4" width="56" height="56" rx="15" fill="url(#dpBg' + gid + ')" stroke="url(#dpFrame' + gid + ')" stroke-width="2.2"/>' +
+    '<path class="dp-logo-d" d="M14 20V44H21.5C28 44 31.5 39.8 31.5 32C31.5 24.2 28 20 21.5 20H14Z" stroke="#F8FAFC" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path class="dp-logo-p" d="M37 44V20H44C48.8 20 51.5 22.7 51.5 27.1C51.5 31.5 48.8 34.2 44 34.2H37" stroke="url(#dpAmber' + gid + ')" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle class="dp-logo-node" cx="48.5" cy="42.5" r="2.7" fill="#00D1FF"/>' +
+  '</svg>';
+}
 
 var PORTFOLIO_DATA = {
   profile: {
@@ -10,11 +43,11 @@ var PORTFOLIO_DATA = {
     role: 'Full Stack & AI Engineer',
     yearLabel: "Final Year CSE '27",
     headline: "Hi, I'm Diwaker Pandey.",
-    heroSub: "Building AI-powered SaaS products, FinTech platforms, and interactive OS web experiences.",
+    heroSub: "Ex-Backend Intern at Unified Mentor · Building AI forensics, full-stack SaaS & high-craft OS web interfaces.",
     university: 'Lovely Professional University (LPU)',
-    degree: 'B.Tech Computer Science & Engineering (2023–2027)',
+    degree: 'B.Tech Computer Science & Engineering (Since Aug 2023)',
     cgpa: '7.24',
-    location: 'Sasaram, Bihar · Studying at LPU, Punjab',
+    location: 'Sasaram, Bihar 802207 · LPU, Punjab',
     status: 'Available · Open to Work',
     email: 'diwakerp050@gmail.com',
     phone: '+91 7870871950',
@@ -29,18 +62,25 @@ var PORTFOLIO_DATA = {
     motto: 'I turn chai into commits.',
     osVersion: 'DP_OS v4.2',
     dsaSolved: '200+',
-    certCount: '10+',
+    certCount: '12+',
+    // CGPA (7.24) & school percentages (82%, 80.6%) strictly preserved per user instruction
     education: [
-      { period: '2023–2027', school: 'Lovely Professional University', detail: 'B.Tech CSE · CGPA 7.24' },
-      { period: 'Intermediate', school: 'D.A.V Public School', detail: '82%' },
-      { period: 'Matriculation', school: 'KV Cooch Behar', detail: '80.6%' }
+      { period: 'Since Aug 2023', school: 'Lovely Professional University', detail: 'B.Tech CSE · CGPA 7.24' },
+      { period: '2021 – 2022', school: 'D.A.V Public School, Ara', detail: 'Intermediate (PCM) · 82%' },
+      { period: '2019 – 2020', school: 'KV Cooch Behar, W.B.', detail: 'Matriculation · 80.6%' }
     ],
     experience: [
       {
-        title: 'Graphic Designer & Coordinator',
-        org: 'VentureSpace · LPU',
-        period: 'Jan–Sep 2025',
-        summary: 'Co-organized CHAKRAVYUH CTF and TRINETRA 20-Hour Hackathon; led event visual systems and coordination.'
+        title: 'Full-Stack Web Development Intern',
+        org: 'Unified Mentor (Backend Division)',
+        period: 'May 2026 – Aug 2026',
+        summary: 'Built and maintained React + Node.js + MongoDB features in Agile sprints; architected Express.js CRUD REST APIs with JWT auth & Role-Based Access Control (RBAC). Tech: Node.js, React.js, MongoDB, PHP.'
+      },
+      {
+        title: 'Co-organiser & Technical Lead',
+        org: 'CHAKRAVYUH & TRINETRA · LPU VentureSpace',
+        period: 'Jan – Sep 2025',
+        summary: 'Managed technical challenge infrastructure for national-scale CHAKRAVYUH Cybersecurity CTF and led visual & event systems for TRINETRA 20-Hour Hackathon.'
       }
     ]
   },
@@ -58,16 +98,39 @@ var PORTFOLIO_DATA = {
       code: 'AI-SEC',
       grad: 'linear-gradient(135deg, rgba(255,149,0,.28), rgba(255,69,58,.18))',
       accent: '#FF9500',
-      summary: 'End-to-end verification workspace detecting AI-manipulated media, synthetic artifacts, and impersonation fraud signals across modalities.',
-      problem: 'Synthetic audio, video, and document spoofing make manual identity and media verification slow and error-prone for teams.',
+      summary: 'Production-grade multimodal digital forensics platform (React 19, TypeScript, Tailwind CSS, Three.js Draco WebGL) for image/video/audio deepfake analysis, phishing triage, and 3D OrangeBot guidance.',
+      problem: 'Synthetic media, spoofed phishing artifacts, and opaque fraud signals slow down security verification teams.',
       architecture: [
-        'TypeScript full-stack web app deployed on Vercel with modular verification pipelines.',
-        'Multimodal scoring dashboard breaking down manipulation confidence and signal anomalies.',
-        'Clean workflow UX designed for rapid triage and evidence review.'
+        'Built with React 19, TypeScript, Tailwind CSS, and Three.js (Draco WebGL) interactive 3D OrangeBot assistant.',
+        'Supabase backend (PostgreSQL + Auth + Storage + Deno Edge Functions) enforcing strict per-user Row-Level Security (RLS).',
+        'SHA-256 chain-of-custody hashing, binary header inspection, and server-side Gemini AI forensic inference.'
       ],
-      stack: ['TypeScript', 'Next.js', 'AI Forensics', 'Tailwind CSS', 'Vercel'],
+      stack: ['React 19', 'TypeScript', 'Three.js', 'Supabase RLS', 'Deno Edge', 'Gemini AI'],
       github: 'https://github.com/DiwakerPandey21/Deceptra-AI',
       live: 'https://deceptra-ai.vercel.app'
+    },
+    {
+      id: 'suppsync',
+      name: 'SuppSync',
+      tagline: 'AI Progressive Web App Supplement Tracker',
+      category: 'ai',
+      featured: true,
+      status: 'Live',
+      statusKind: 'live',
+      year: '2026',
+      code: 'HEALTH-PWA',
+      grad: 'linear-gradient(135deg, rgba(191,90,242,.26), rgba(255,149,0,.18))',
+      accent: '#BF5AF2',
+      summary: 'Production-grade AI PWA built with Next.js App Router, TypeScript, and PostgreSQL for personalized supplement tracking, adherence analytics, XP gamification, and health goal management.',
+      problem: 'Fitness and nutrition supplement regimens lose adherence without contextual reminders, real-time cross-device sync, and dosage insight.',
+      architecture: [
+        'Supabase (PostgreSQL + Auth + Realtime) powering secure multi-user schedules and instant cross-device state sync.',
+        'Offline-first PWA architecture using Service Workers and Web Push API for smart scheduled notification reminders.',
+        'Integrated Gemini AI health assistant and GitHub-style adherence heatmap; deployed via automated CI/CD on Vercel.'
+      ],
+      stack: ['Next.js', 'TypeScript', 'Supabase PostgreSQL', 'PWA · Web Push', 'Gemini AI'],
+      github: 'https://github.com/DiwakerPandey21/Suppsync',
+      live: 'https://suppsync.vercel.app'
     },
     {
       id: 'aqarflow',
@@ -81,7 +144,7 @@ var PORTFOLIO_DATA = {
       code: 'PROP-OPS',
       grad: 'linear-gradient(135deg, rgba(0,209,255,.26), rgba(94,92,230,.24))',
       accent: '#00D1FF',
-      summary: 'Structured SaaS operations hub streamlining property portfolios, tenant lifecycles, maintenance workflows, and operational metrics.',
+      summary: 'Structured SaaS operations hub streamlining property portfolios, tenant lifecycles, maintenance workflows, and operational KPIs.',
       problem: 'Property operators juggle fragmented spreadsheets, lease renewals, and maintenance queues across disconnected tools.',
       architecture: [
         'Strictly typed TypeScript frontend and operational state architecture.',
@@ -114,29 +177,6 @@ var PORTFOLIO_DATA = {
       stack: ['React.js', 'Node.js', 'MongoDB', 'Gemini AI', 'Razorpay', 'Leaflet'],
       github: 'https://github.com/DiwakerPandey21/Civicpulse',
       live: 'https://civicpulse-silk.vercel.app'
-    },
-    {
-      id: 'suppsync',
-      name: 'SuppSync',
-      tagline: 'AI-Powered PWA Supplement & Habit Tracker',
-      category: 'ai',
-      featured: true,
-      status: 'Live',
-      statusKind: 'live',
-      year: '2026',
-      code: 'HEALTH-PWA',
-      grad: 'linear-gradient(135deg, rgba(191,90,242,.26), rgba(255,149,0,.18))',
-      accent: '#BF5AF2',
-      summary: 'Installable PWA combining daily supplement scheduling, a Gemini AI coach, XP streak gamification, and a GitHub-style adherence heatmap.',
-      problem: 'Fitness and nutrition supplement routines break down without contextual reminders, visual streak feedback, and dosage clarity.',
-      architecture: [
-        'Next.js 15 App Router + TypeScript client with persistent Supabase Postgres storage.',
-        'Gemini AI coaching endpoint answering stack timing and interaction questions.',
-        'Contribution-style streak heatmap & XP reward progression.'
-      ],
-      stack: ['Next.js 15', 'TypeScript', 'Supabase', 'Gemini AI', 'PWA'],
-      github: 'https://github.com/DiwakerPandey21/Suppsync',
-      live: 'https://suppsync.vercel.app'
     },
     {
       id: 'infrapulse3d',
@@ -177,7 +217,7 @@ var PORTFOLIO_DATA = {
       problem: 'Power users lose reusable prompts across chat tabs and notes instead of having one-keystroke access inside the browser.',
       architecture: [
         'TypeScript extension architecture built for Chromium Manifest V3.',
-        'Fast popup/tray workflow with reusable prompt templates and instant clipboard/DOM actions.'
+        'Fast popup/tray workflow with reusable prompt templates and instant clipboard actions.'
       ],
       stack: ['TypeScript', 'Chrome Extension', 'Manifest V3', 'UI Tray'],
       github: 'https://github.com/DiwakerPandey21/Promptray',
@@ -298,19 +338,19 @@ var PORTFOLIO_DATA = {
 
   skills: {
     categories: [
-      { title: 'Languages', tags: ['TypeScript', 'JavaScript', 'Python', 'Java', 'C++', 'PHP'] },
-      { title: 'Frontend', tags: ['React.js', 'Next.js 15', 'Tailwind CSS', 'HTML5', 'CSS3', 'Canvas'] },
-      { title: 'Backend & AI', tags: ['Node.js', 'Express.js', 'Gemini AI', 'Google Genkit', 'REST APIs', 'JWT'] },
-      { title: 'Databases & Cloud', tags: ['MongoDB', 'Supabase', 'Firebase', 'MySQL', 'Vercel', 'Netlify'] }
+      { title: 'Languages', tags: ['C++', 'TypeScript', 'JavaScript', 'Java', 'C', 'Python', 'PHP'] },
+      { title: 'Frameworks & UI', tags: ['React 19', 'Next.js', 'Node.js', 'Express.js', 'Tailwind CSS', 'Bootstrap', 'Three.js', 'HTML5 / CSS3'] },
+      { title: 'Databases & Cloud', tags: ['PostgreSQL', 'Supabase (RLS)', 'MongoDB', 'MySQL', 'Firebase', 'Git & GitHub', 'Vercel'] },
+      { title: 'Soft Skills & Workflow', tags: ['Problem-Solving', 'Team Player', 'Project Management', 'Adaptability', 'Agile Sprints', 'REST & JWT/RBAC'] }
     ],
     proficiency: [
-      { name: 'JavaScript', pct: 88, tone: 'gold' },
-      { name: 'React / Next.js', pct: 84, tone: 'gold' },
-      { name: 'TypeScript', pct: 76, tone: 'gold' },
-      { name: 'Node.js', pct: 78, tone: 'gold' },
-      { name: 'MongoDB / SQL', pct: 75, tone: 'cyan' },
-      { name: 'C++ / DSA', pct: 72, tone: 'cyan' },
-      { name: 'Python / AI', pct: 70, tone: 'cyan' }
+      { name: 'JavaScript / TS', pct: 88, tone: 'gold' },
+      { name: 'React / Next.js', pct: 85, tone: 'gold' },
+      { name: 'Node.js / Express', pct: 82, tone: 'gold' },
+      { name: 'MongoDB / Postgres', pct: 78, tone: 'cyan' },
+      { name: 'C++ / C / Java', pct: 75, tone: 'cyan' },
+      { name: 'Supabase / AI', pct: 76, tone: 'gold' },
+      { name: 'PHP / MySQL', pct: 70, tone: 'cyan' }
     ]
   },
 
@@ -331,10 +371,24 @@ var PORTFOLIO_DATA = {
     },
     {
       kind: 'course',
+      title: 'Data Structures and Algorithms using Java',
+      issuer: 'Cipher Schools · July 2025',
+      badge: 'Completed',
+      url: ''
+    },
+    {
+      kind: 'course',
       title: 'Java with OOPs · CipherSchools · 70h · CSW2025-15196',
       issuer: 'CipherSchools · Jun–Jul 2025',
       badge: 'Verified',
       url: 'https://verification.givemycertificate.com/v/d978bbca-bfe7-4dfb-9710-c28bbfa2e904'
+    },
+    {
+      kind: 'course',
+      title: 'Cloud Computing',
+      issuer: 'NPTEL · March 2025',
+      badge: 'Completed',
+      url: ''
     },
     {
       kind: 'course',
@@ -366,9 +420,9 @@ var PORTFOLIO_DATA = {
     },
     {
       kind: 'hackathon',
-      title: 'CHAKRAVYUH CTF Organizer · HopingMinds × VentureSpace',
-      issuer: 'March 1, 2025',
-      badge: 'Certificate of Recognition',
+      title: 'CHAKRAVYUH CTF Co-organiser · National Cybersecurity CTF',
+      issuer: 'HopingMinds × VentureSpace @ LPU · 2025',
+      badge: 'Managed Technical Challenge Infrastructure',
       url: ''
     },
     {
@@ -388,21 +442,21 @@ var PORTFOLIO_DATA = {
   ],
 
   achievements: [
-    { stat: '11+', title: 'Shipped Projects', desc: 'Deceptra-AI, AqarFlow, CivicPulse, SuppSync & more', tone: 'gold' },
-    { stat: '4th', title: 'University Hackathon', desc: 'Secured 4th place among all CSE competing teams', tone: 'gold' },
-    { stat: 'SIH', title: 'Smart India 2025', desc: 'National-level AI AgriTech & Dropout ML systems', tone: 'cyan' },
-    { stat: '200+', title: 'DSA Problems', desc: 'LeetCode, CodeStudio & HackerRank consistency', tone: 'lime' },
-    { stat: '10+', title: 'Verified Certs', desc: 'Google, IBM, Rice, Colorado, Skillsoft, CipherSchools', tone: 'gold' },
-    { stat: 'CTF', title: 'CHAKRAVYUH 2025', desc: 'Co-organized 3-day campus cybersecurity CTF', tone: 'purple' },
-    { stat: '970+', title: 'LinkedIn Network', desc: '500+ developer & builder connections', tone: 'cyan' },
-    { stat: '4★', title: 'GreenThumb Open Source', desc: 'Community-backed Next.js + Genkit project', tone: 'lime' }
+    { stat: '4th', title: 'University Hackathon (200+ Teams)', desc: 'Secured 4th place among 200+ teams for technical execution & innovation', tone: 'gold' },
+    { stat: 'SWE', title: 'Unified Mentor Intern', desc: 'Full-Stack Web Dev Intern (Backend Division) · React, Node, Express JWT/RBAC', tone: 'lime' },
+    { stat: 'SIH', title: 'Smart India 2025 Participant', desc: 'AI Predictive Heat Stroke Wearable System · Full-Stack & AI Lead · Patent Invention', tone: 'cyan' },
+    { stat: 'CTF', title: 'CHAKRAVYUH National CTF 2025', desc: 'Co-organiser managing technical challenge infrastructure at LPU', tone: 'purple' },
+    { stat: '11+', title: 'Shipped Projects', desc: 'Deceptra-AI, SuppSync PWA, AqarFlow, CivicPulse 2.0 & more', tone: 'gold' },
+    { stat: '200+', title: 'DSA Problems Solved', desc: 'Strong algorithmic foundations across C++ & Java', tone: 'lime' },
+    { stat: '12+', title: 'Certificates & Courses', desc: 'NPTEL Cloud Computing, CipherSchools DSA, Google, IBM, Rice, Colorado', tone: 'gold' },
+    { stat: '4★', title: 'GreenThumb Open Source', desc: 'Community-backed Next.js + Genkit project', tone: 'cyan' }
   ],
 
   safariBookmarks: [
-    { name: 'Deceptra-AI', sub: 'Deepfake & Fraud AI · Live', url: 'https://deceptra-ai.vercel.app', tone: '#FF9500', code: 'DA' },
+    { name: 'Deceptra-AI', sub: 'Deepfake Forensics + 3D · Live', url: 'https://deceptra-ai.vercel.app', tone: '#FF9500', code: 'DA' },
+    { name: 'SuppSync', sub: 'AI Offline PWA · Live', url: 'https://suppsync.vercel.app', tone: '#BF5AF2', code: 'SS' },
     { name: 'AqarFlow', sub: 'Property Ops SaaS · Live', url: 'https://aqar-flow-topaz.vercel.app', tone: '#00D1FF', code: 'AF' },
     { name: 'CivicPulse 2.0', sub: 'Smart City AI · Live', url: 'https://civicpulse-silk.vercel.app', tone: '#32D74B', code: 'CP' },
-    { name: 'SuppSync', sub: 'AI Health PWA · Live', url: 'https://suppsync.vercel.app', tone: '#BF5AF2', code: 'SS' },
     { name: 'GreenThumb', sub: 'Gardening + Genkit · Live', url: 'https://greenthumbtoall.netlify.app/', tone: '#30B9A0', code: 'GT' },
     { name: 'GitHub', sub: 'DiwakerPandey21', url: 'https://github.com/DiwakerPandey21', tone: '#8b949e', code: 'GH' },
     { name: 'LinkedIn', sub: 'diwaker-pandey1221', url: 'https://linkedin.com/in/diwaker-pandey1221', tone: '#0A66C2', code: 'IN' },
@@ -410,7 +464,7 @@ var PORTFOLIO_DATA = {
   ],
 
   wallpapers: [
-    { id: 'portrait', label: 'Signature Portrait (Halftone)', type: 'base', preview: '' },
+    { id: 'portrait', label: 'Signature Portrait (Halftone)', type: 'base', preview: 'assets/portrait.jpg' },
     { id: 'aurora', label: 'Deep Indigo Mesh', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop', thumb: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400&auto=format&fit=crop' },
     { id: 'amber-dark', label: 'Noir Fluid Silk', url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2564&auto=format&fit=crop', thumb: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=400&auto=format&fit=crop' },
     { id: 'prism', label: 'Orbital Prism', url: 'https://images.unsplash.com/photo-1604871000636-074fa5117945?q=80&w=2564&auto=format&fit=crop', thumb: 'https://images.unsplash.com/photo-1604871000636-074fa5117945?q=80&w=400&auto=format&fit=crop' },
@@ -428,16 +482,14 @@ var PORTFOLIO_DATA = {
 
   iReplies: [
     'Thanks for reaching out! Email me: diwakerp050@gmail.com',
-    "Appreciate you checking out DP_OS! Let's build something impactful.",
-    "Let's connect on WhatsApp: +91 7870871950",
-    'Have you tried Deceptra-AI or AqarFlow inside Projects yet?',
-    'Check github.com/DiwakerPandey21 for my newest full-stack & AI codebases.',
-    'Available for SWE internships, full-stack roles & collaborations!',
-    "B.Tech CSE '27 at LPU — open to full-time 2027 & internship opportunities."
+    "Appreciate you exploring DP_OS! Let's build something impactful.",
+    'WhatsApp direct: +91 7870871950',
+    'Ask me about my Unified Mentor backend internship or Deceptra-AI!',
+    'Check github.com/DiwakerPandey21 for full-stack & AI codebases.',
+    'Open to SWE roles, full-stack projects & research collaborations!'
   ]
 };
 
-// Unified App Registry (Desktop Icons, Dock, Menu Bar, Spotlight, Mission Control, Mobile Pocket OS)
 var DP_APPS = [
   { id: 'about',    nm: 'About Me',    desk: true,  dock: true,  mobPin: false, bg: 'linear-gradient(135deg,#FF9500,#FF6B35)', cat: 'profile' },
   { id: 'projects', nm: 'Projects',    desk: true,  dock: true,  mobPin: true,  bg: 'linear-gradient(135deg,#5E5CE6,#9D5CE6)', cat: 'work' },
@@ -460,7 +512,6 @@ var DP_APPS = [
   { id: 'tour',     nm: 'Welcome Tour',desk: false, dock: false, mobPin: false, bg: 'linear-gradient(135deg,#FF9500,#FFB84D)', cat: 'system' }
 ];
 
-// Clean crisp SVG paths (24x24 viewBox) for unified macOS vector aesthetics
 var DP_SVG_PATHS = {
   about: '<circle cx="12" cy="8" r="3.5"/><path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/>',
   projects: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/>',

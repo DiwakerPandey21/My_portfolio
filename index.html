@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <meta name="theme-color" content="#000000"/>
 <title>DP_OS v4.2 — Diwaker Pandey</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23FF9500'/><text y='.88em' font-size='52' x='50%25' text-anchor='middle' font-weight='900' fill='%23000' dy='5'>DP</text></svg>"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='4' y='4' width='56' height='56' rx='15' fill='%23090A10' stroke='%23FF9500' stroke-width='3'/><path d='M14 20V44H21.5C28 44 31.5 39.8 31.5 32C31.5 24.2 28 20 21.5 20H14Z' fill='none' stroke='%23F8FAFC' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M37 44V20H44C48.8 20 51.5 22.7 51.5 27.1C51.5 31.5 48.8 34.2 44 34.2H37' fill='none' stroke='%23FF9500' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/><circle cx='48.5' cy='42.5' r='3' fill='%2300D1FF'/></svg>"/>
+<link rel="preload" as="image" href="assets/portrait.jpg"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
@@ -13,20 +14,33 @@
 </head>
 <body>
 
-<!-- ═══ BOOT ═════════════════════════════════════════════════ -->
-<div id="boot" role="region" aria-label="System boot sequence">
-  <div class="boot-scene" aria-hidden="true">
-    <div class="boot-glow"></div>
-    <div class="br br3"></div>
-    <div class="br br2"></div>
-    <div class="br br1"></div>
-    <div class="boot-dp">DP</div>
-  </div>
-  <div class="boot-log" id="blog" aria-live="polite"></div>
-  <div class="boot-prog-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="boot-prog-fill" id="bpf"></div></div>
-  <div class="boot-foot">
-    <div class="boot-pct" id="bpct">0%</div>
-    <button type="button" class="boot-skip-btn" id="boot-skip-btn" aria-label="Skip boot animation">Skip Boot · ESC</button>
+<!-- ═══ BOOT PRELOADER ═══════════════════════════════════════ -->
+<div id="boot" role="region" aria-label="Portfolio loading sequence">
+  <div class="boot-stage">
+    <div class="boot-emblem" aria-hidden="true">
+      <div class="boot-halo"></div>
+      <svg class="dp-brand-svg dp-logo-anim" width="88" height="88" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="dpBgBoot" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#171923"/><stop offset="100%" stop-color="#090A10"/></linearGradient>
+          <linearGradient id="dpFrameBoot" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF9500" stop-opacity="0.9"/><stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.22"/><stop offset="100%" stop-color="#00D1FF" stop-opacity="0.65"/></linearGradient>
+          <linearGradient id="dpAmberBoot" x1="34" y1="18" x2="54" y2="46" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFB84D"/><stop offset="100%" stop-color="#FF8800"/></linearGradient>
+        </defs>
+        <rect class="dp-logo-frame" x="4" y="4" width="56" height="56" rx="15" fill="url(#dpBgBoot)" stroke="url(#dpFrameBoot)" stroke-width="2.2"/>
+        <path d="M14 20V44H21.5C28 44 31.5 39.8 31.5 32C31.5 24.2 28 20 21.5 20H14Z" stroke="rgba(248,250,252,.18)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M37 44V20H44C48.8 20 51.5 22.7 51.5 27.1C51.5 31.5 48.8 34.2 44 34.2H37" stroke="rgba(255,149,0,.2)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="dp-logo-d" d="M14 20V44H21.5C28 44 31.5 39.8 31.5 32C31.5 24.2 28 20 21.5 20H14Z" stroke="#F8FAFC" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="dp-logo-p" d="M37 44V20H44C48.8 20 51.5 22.7 51.5 27.1C51.5 31.5 48.8 34.2 44 34.2H37" stroke="url(#dpAmberBoot)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="dp-logo-node" cx="48.5" cy="42.5" r="2.7" fill="#00D1FF"/>
+      </svg>
+    </div>
+    <div class="boot-wordmark">Diwaker Pandey</div>
+    <div class="boot-subline">DP_OS v4.2 · Full Stack &amp; AI Systems</div>
+    <div class="boot-rail" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="boot-rail-fill" id="bpf"></div></div>
+    <div class="boot-meta">
+      <span id="boot-phase">Initializing compositor...</span>
+      <span class="boot-pct" id="bpct">0%</span>
+    </div>
+    <button type="button" class="boot-skip-btn" id="boot-skip-btn" aria-label="Skip loading screen">Skip · ESC</button>
   </div>
 </div>
 
@@ -65,7 +79,12 @@
   <!-- MENUBAR -->
   <header id="mb" aria-label="System menu bar">
     <div class="mb-brand" id="mb-brand" role="button" tabindex="0" aria-label="DP_OS menu">
-      <span class="mb-ap">⌘</span>
+      <svg class="dp-brand-svg" width="18" height="18" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="4" y="4" width="56" height="56" rx="15" fill="#12141C" stroke="#FF9500" stroke-width="3"/>
+        <path d="M14 20V44H21.5C28 44 31.5 39.8 31.5 32C31.5 24.2 28 20 21.5 20H14Z" stroke="#F8FAFC" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M37 44V20H44C48.8 20 51.5 22.7 51.5 27.1C51.5 31.5 48.8 34.2 44 34.2H37" stroke="#FF9500" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="48.5" cy="42.5" r="3" fill="#00D1FF"/>
+      </svg>
       <span class="mb-an">DP_OS</span>
       <div class="mb-dd" role="menu">
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('sys')">About DP_OS</div>
@@ -208,17 +227,19 @@
       <div class="wbody">
         <div class="wp" id="tour-c" style="display:flex;flex-direction:column;height:100%">
           <div class="tour-sl" id="ts1" style="flex:1;text-align:center;display:flex;flex-direction:column;justify-content:center">
-            <div style="margin:0 auto 12px"><span class="dp-sq" style="width:52px;height:52px;background:linear-gradient(135deg,#FF9500,#FFB84D);font-weight:900;color:#000">DP</span></div>
+            <div style="margin:0 auto 12px">
+              <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="15" fill="#12141C" stroke="#FF9500" stroke-width="2.6"/><path d="M14 20V44H21.5C28 44 31.5 39.8 31.5 32C31.5 24.2 28 20 21.5 20H14Z" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M37 44V20H44C48.8 20 51.5 22.7 51.5 27.1C51.5 31.5 48.8 34.2 44 34.2H37" stroke="#FF9500" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48.5" cy="42.5" r="2.8" fill="#00D1FF"/></svg>
+            </div>
             <h2 style="color:#fff;margin-bottom:8px;font-size:1.15rem">Hi, I'm Diwaker!</h2>
-            <p style="color:var(--text2);font-size:.82rem;line-height:1.55">Welcome to DP_OS — a macOS-inspired interactive OS portfolio. Browse my projects inside Finder, chat in Messages, or query Terminal.</p>
+            <p style="color:var(--text2);font-size:.82rem;line-height:1.55">Welcome to DP_OS — a macOS-inspired interactive OS portfolio. Explore my projects, Unified Mentor internship, skills, or Terminal.</p>
           </div>
           <div class="tour-sl" id="ts2" style="flex:1;text-align:center;display:none;flex-direction:column;justify-content:center">
             <h2 style="color:#fff;margin-bottom:8px;font-size:1.15rem">Keyboard &amp; Window Controls</h2>
             <p style="color:var(--text2);font-size:.82rem;line-height:1.55">Drag any titlebar, click Dock icons to focus or minimize, press <b>⌘Space</b> for deep Spotlight search, and press <b>⌘K</b> for Terminal.</p>
           </div>
           <div class="tour-sl" id="ts3" style="flex:1;text-align:center;display:none;flex-direction:column;justify-content:center">
-            <h2 style="color:#fff;margin-bottom:8px;font-size:1.15rem">Updated 2026 Flagships</h2>
-            <p style="color:var(--text2);font-size:.82rem;line-height:1.55">Check out <b>Deceptra-AI</b>, <b>AqarFlow</b>, <b>CivicPulse 2.0</b>, and <b>InfraPulse3D</b> inside Projects, or right-click the desktop to customize wallpapers.</p>
+            <h2 style="color:#fff;margin-bottom:8px;font-size:1.15rem">Updated 2026 Highlights</h2>
+            <p style="color:var(--text2);font-size:.82rem;line-height:1.55">Discover my <b>Unified Mentor</b> backend internship alongside <b>Deceptra-AI</b>, <b>SuppSync PWA</b>, and <b>AqarFlow</b> inside Projects.</p>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.1);padding-top:12px;margin-top:auto">
             <div style="display:flex;gap:6px;align-items:center" id="tour-dots">
@@ -545,7 +566,6 @@
   <div id="lb" role="dialog" aria-modal="true" aria-label="Image preview" onclick="this.classList.remove('on')"><img id="lb-img" src="" alt="Gallery full view"/></div>
 </div>
 
-<script src="im-assets.js" defer></script>
 <script src="data.js" defer></script>
 <script src="app.js" defer></script>
 </body>

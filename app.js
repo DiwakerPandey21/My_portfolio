@@ -21,58 +21,87 @@ var wallResizeTmr = null;
 function drawWall() {
   var cv = document.getElementById('wall-cv');
   if (!cv) return;
-  var ctx = cv.getContext('2d', { willReadFrequently: true });
-  cv.width = window.innerWidth;
-  cv.height = window.innerHeight;
+  var w = window.innerWidth, h = window.innerHeight;
+  cv.width = w;
+  cv.height = h;
+  var ctx = cv.getContext('2d');
 
   var src = (window.IM && IM.wall) || window.DP_BASE_WALL || '';
   if (!src) {
     ctx.fillStyle = '#07080d';
-    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillRect(0, 0, w, h);
     return;
   }
 
   var img = new Image();
-  if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous';
+  if (/^https?:/i.test(src) && src.indexOf(window.location.origin) !== 0) {
+    img.crossOrigin = 'anonymous';
+  }
   img.onload = function () {
     var ar = (img.naturalWidth || 1) / (img.naturalHeight || 1);
-    var dw = cv.width, dh = cv.width / ar;
-    if (dh < cv.height) { dh = cv.height; dw = cv.height * ar; }
-    var dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.drawImage(img, dx, dy, dw, dh);
-    if (window.useHalftone === false) return;
+    var dw = w, dh = w / ar;
+    if (dh < h) { dh = h; dw = h * ar; }
+    var dx = (w - dw) / 2, dy = (h - dh) / 2;
+
+    if (window.useHalftone === false) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, dx, dy, dw, dh);
+      return;
+    }
 
     try {
-      var d = ctx.getImageData(0, 0, cv.width, cv.height);
-      ctx.clearRect(0, 0, cv.width, cv.height);
+      // Sample on tiny grid offscreen canvas (~36x fewer pixels) and batch by tone bucket
+      var sp = w < 768 ? 7 : 6;
+      var cols = Math.max(1, Math.ceil(w / sp));
+      var rows = Math.max(1, Math.ceil(h / sp));
+      var smp = document.createElement('canvas');
+      smp.width = cols;
+      smp.height = rows;
+      var sctx = smp.getContext('2d', { willReadFrequently: true });
+      sctx.drawImage(img, dx / sp, dy / sp, dw / sp, dh / sp);
+      var data = sctx.getImageData(0, 0, cols, rows).data;
+
       ctx.fillStyle = '#f2f2f4';
-      ctx.fillRect(0, 0, cv.width, cv.height);
-      var sp = window.innerWidth < 768 ? 7 : 6;
-      for (var y = 0; y < cv.height; y += sp) {
-        for (var x = 0; x < cv.width; x += sp) {
-          var i = (y * cv.width + x) * 4;
-          var rawB = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3 / 255;
+      ctx.fillRect(0, 0, w, h);
+
+      var BUCKETS = 8;
+      var buckets = [];
+      for (var b = 0; b < BUCKETS; b++) buckets[b] = [];
+
+      for (var rIdx = 0; rIdx < rows; rIdx++) {
+        var cy = rIdx * sp + sp * 0.5;
+        for (var cIdx = 0; cIdx < cols; cIdx++) {
+          var p = (rIdx * cols + cIdx) * 4;
+          var rawB = (data[p] + data[p + 1] + data[p + 2]) / 765;
           var dark = 1 - (rawB * 0.85);
-          var r = (sp / 2.08) * dark;
-          if (r < 0.22) continue;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(8,8,12,' + Math.min(0.92, dark * 0.92).toFixed(2) + ')';
-          ctx.fill();
+          var rad = (sp / 2.08) * dark;
+          if (rad < 0.25) continue;
+          var bIdx = Math.min(BUCKETS - 1, Math.floor(dark * BUCKETS));
+          buckets[bIdx].push(cIdx * sp + sp * 0.5, cy, rad);
         }
       }
-    } catch (corsErr) {
-      // Cross-origin photo blocked getImageData: retain crisp drawn wallpaper fallback
-      if (!window._corsWarned) {
-        window._corsWarned = true;
-        console.warn('Halftone fallback: CORS restricted pixel read for external image.');
+
+      for (var k = 0; k < BUCKETS; k++) {
+        var pts = buckets[k];
+        if (!pts.length) continue;
+        var alpha = ((k + 1) / BUCKETS * 0.92).toFixed(2);
+        ctx.fillStyle = 'rgba(8,8,12,' + alpha + ')';
+        ctx.beginPath();
+        for (var j = 0; j < pts.length; j += 3) {
+          var cx = pts[j], cyPos = pts[j + 1], r = pts[j + 2];
+          ctx.moveTo(cx + r, cyPos);
+          ctx.arc(cx, cyPos, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
       }
+    } catch (corsErr) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, dx, dy, dw, dh);
     }
   };
   img.onerror = function () {
     ctx.fillStyle = '#07080d';
-    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillRect(0, 0, w, h);
   };
   img.src = src;
 }
@@ -98,65 +127,35 @@ function toggleHalftone(chk) {
   if (box && box.checked !== window.useHalftone) box.checked = window.useHalftone;
 }
 
-// ── BOOT SEQUENCE ─────────────────────────────────
+// ── GLOBAL PRELOADER SEQUENCE (~1.0s smooth reveal) ────
 var bPct = 0;
-var bLi = 0;
 var bootDone = false;
 var bootTmr = null;
-var bLog = [
-  ['g', 'DP_OS v4.2 — Portfolio Kernel Ready'],
-  ['i', '[ 0.001] BIOS checks passing...'],
-  ['i', '[ 0.006] Mounting /dev/nvme0n1p2...'],
-  ['ok', 'Filesystem & glass compositing initialized.'],
-  ['i', '[ 0.032] Hydrating PORTFOLIO_DATA (11 projects)'],
-  ['ok', 'Verified courses & GitHub API hooks ready.'],
-  ['i', '[ 0.095] Starting background audio engine'],
-  ['ok', 'Audio daemon synced (YouTube IFrame API).'],
-  ['i', '[ 0.180] Loading Finder case studies & Terminal'],
-  ['ok', 'Pocket OS responsive breakpoints online.'],
-  ['g', 'Welcome to DP_OS v4.2 — Boot Complete.']
-];
 
-function addBlog(entry) {
-  var el = document.getElementById('blog');
-  if (!el || !entry) return;
-  var d = document.createElement('div');
-  d.className = 'bl bl-' + entry[0];
-  var tagMap = { ok: 'OK', w: '--', i: '...', g: 'DP', e: 'ERR' };
-  d.innerHTML = '<span class="bl-tag">' + (tagMap[entry[0]] || 'OK') + '</span><span class="bl-txt">' + escHtml(entry[1]) + '</span>';
-  el.appendChild(d);
-  el.scrollTop = el.scrollHeight;
+function setBootPhase(pct) {
+  var phase = document.getElementById('boot-phase');
+  if (!phase) return;
+  if (pct < 35) phase.textContent = 'Initializing visual compositor...';
+  else if (pct < 75) phase.textContent = 'Hydrating portfolio modules...';
+  else if (pct < 100) phase.textContent = 'Calibrating workspace UI...';
+  else phase.textContent = 'Workspace ready';
 }
 
 function bootStep() {
   if (bootDone) return;
-  bPct += Math.random() * 2.5 + 1.4;
-  if (bPct > 100) bPct = 100;
+  bPct = Math.min(100, bPct + 3.4);
 
   var fill = document.getElementById('bpf');
   var pctEl = document.getElementById('bpct');
   if (fill) fill.style.width = bPct + '%';
   if (pctEl) pctEl.textContent = Math.floor(bPct) + '%';
-
-  var mi = Math.floor(bPct / (100 / bLog.length));
-  while (bLi < bLog.length && bLi <= mi) addBlog(bLog[bLi++]);
-
-  var target = document.querySelector('.boot-dp');
-  if (target) {
-    if (bPct > 70 && bPct < 94) {
-      target.classList.add('glitching');
-    } else if (bPct >= 94) {
-      target.classList.remove('glitching');
-      target.classList.add('ready');
-    }
-  }
+  setBootPhase(bPct);
 
   if (bPct >= 100) {
-    while (bLi < bLog.length) addBlog(bLog[bLi++]);
-    bootTmr = setTimeout(showLogin, 550);
+    bootTmr = setTimeout(showLogin, 260);
     return;
   }
-  bootTmr = setTimeout(bootStep, 28);
+  bootTmr = setTimeout(bootStep, 22);
 }
 
 function skipBoot() {
@@ -167,9 +166,7 @@ function skipBoot() {
   var pctEl = document.getElementById('bpct');
   if (fill) fill.style.width = '100%';
   if (pctEl) pctEl.textContent = '100%';
-  while (bLi < bLog.length) addBlog(bLog[bLi++]);
-  var target = document.querySelector('.boot-dp');
-  if (target) { target.classList.remove('glitching'); target.classList.add('ready'); }
+  setBootPhase(100);
   showLogin();
 }
 
@@ -191,7 +188,7 @@ function showLogin() {
     if (lg) lg.classList.add('on');
     var inp = document.getElementById('lg-in');
     if (inp) inp.focus();
-  }, 450);
+  }, 320);
 }
 
 function enterDesktop(isGuest) {
@@ -205,10 +202,7 @@ function enterDesktop(isGuest) {
   }
   var desk = document.getElementById('desk');
   if (desk) desk.classList.add('on');
-  startDesk();
-  if (isGuest) {
-    setTimeout(function () { notify('Guest Session Active', 'Welcome! Try Explore Projects or Press ⌘K for Terminal.'); }, 350);
-  }
+  startDesk(!!isGuest);
 }
 
 function doLogin() {
@@ -449,7 +443,7 @@ function initLiveApis() {
   }
 }
 
-function startDesk() {
+function startDesk(isGuest) {
   if (window.deskStarted) return;
   window.deskStarted = true;
 
@@ -466,7 +460,12 @@ function startDesk() {
   setupCtx();
   initMusic();
 
-  setTimeout(function () { notify('Welcome to DP_OS v4.2', 'Explore upgraded projects, ⌘Space Spotlight & ⌘K Terminal.'); }, 900);
+  setTimeout(function () {
+    notify(
+      isGuest ? 'Guest Session Active' : 'Welcome to DP_OS v4.2',
+      'Explore Projects, Spotlight (⌘Space) or Terminal (⌘K).'
+    );
+  }, 550);
 }
 
 function clockTick() {
@@ -496,30 +495,31 @@ function updateWeatherUI(temp, city) {
 }
 
 function fetchWeather() {
-  function fallbackIp() {
-    fetch('https://ipapi.co/json/')
-      .then(function (r) { return r.json(); })
-      .then(function (geo) {
-        if (geo && geo.latitude && geo.longitude) {
-          fetch('https://api.open-meteo.com/v1/forecast?latitude=' + geo.latitude + '&longitude=' + geo.longitude + '&current_weather=true')
-            .then(function (r2) { return r2.json(); })
-            .then(function (w) {
-              if (w && w.current_weather) updateWeatherUI(Math.round(w.current_weather.temperature), geo.city || 'India');
-            }).catch(function () {});
-        }
+  function fetchCoords(lat, lon, label) {
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current_weather=true')
+      .then(function (r) { if (!r.ok) throw new Error('weather'); return r.json(); })
+      .then(function (d) {
+        if (d && d.current_weather) updateWeatherUI(Math.round(d.current_weather.temperature), label);
       }).catch(function () {});
   }
 
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + pos.coords.latitude + '&longitude=' + pos.coords.longitude + '&current_weather=true')
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (d && d.current_weather) updateWeatherUI(Math.round(d.current_weather.temperature), 'Local');
-        }).catch(fallbackIp);
-    }, fallbackIp);
+  // Only use browser GPS when permission is already granted (zero unsolicited popups / zero 429 ipapi noise)
+  if (navigator.permissions && navigator.permissions.query && navigator.geolocation) {
+    navigator.permissions.query({ name: 'geolocation' }).then(function (res) {
+      if (res && res.state === 'granted') {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          fetchCoords(pos.coords.latitude, pos.coords.longitude, 'Local');
+        }, function () {
+          fetchCoords(31.2536, 75.7037, 'LPU');
+        });
+      } else {
+        fetchCoords(31.2536, 75.7037, 'LPU');
+      }
+    }).catch(function () {
+      fetchCoords(31.2536, 75.7037, 'LPU');
+    });
   } else {
-    fallbackIp();
+    fetchCoords(31.2536, 75.7037, 'LPU');
   }
 }
 
@@ -873,8 +873,15 @@ function renderAboutWin() {
       '<div><div class="ab-h1">' + escHtml(p.name) + '</div>' +
       '<div class="ab-role">' + escHtml(p.role) + ' · LPU · ' + escHtml(p.yearLabel) + '</div>' +
       '<div class="ab-p">' + escHtml(p.heroSub) + '</div>' +
-      '<div class="chips"><span class="chip ch-o">TypeScript / Next.js</span><span class="chip ch-o">MERN</span><span class="chip ch-b">Gemini AI</span><span class="chip ch-g">Open to Work</span></div></div>' +
+      '<div class="chips"><span class="chip ch-o">TypeScript / React 19</span><span class="chip ch-o">Node / Express RBAC</span><span class="chip ch-b">Supabase + Gemini AI</span><span class="chip ch-g">Open to Work</span></div></div>' +
     '</div>' +
+    '<div class="ws">Internship &amp; Experience</div>' +
+    p.experience.map(function (ex) {
+      return '<div class="exp-card">' +
+        '<div class="exp-hd"><div class="exp-role">' + escHtml(ex.title) + '</div><div class="exp-dt">' + escHtml(ex.period) + '</div></div>' +
+        '<div class="exp-org">' + escHtml(ex.org) + '</div>' +
+        '<div class="exp-d">' + escHtml(ex.summary) + '</div></div>';
+    }).join('') +
     '<div class="ws">Quick Info</div>' +
     '<div class="ig">' +
       '<div class="ic"><div class="ic-l">University</div><div class="ic-v">LPU — B.Tech CSE</div></div>' +
@@ -1149,7 +1156,12 @@ function renderResumeWin() {
     '</div>' +
     '<div class="rv">' +
       '<div class="rv-h">' + escHtml(p.name.toUpperCase()) + '</div>' +
-      '<div class="rv-s">' + escHtml(p.role) + ' · ' + escHtml(p.yearLabel) + ' · ' + escHtml(p.email) + ' · ' + escHtml(p.phone) + '</div>' +
+      '<div class="rv-s">' + escHtml(p.location) + ' · ' + escHtml(p.email) + ' · ' + escHtml(p.phone) + '</div>' +
+      '<div class="rv-sec"><h3>Internship &amp; Experience</h3>' +
+        p.experience.map(function (ex) {
+          return '<div class="rv-it"><strong>' + escHtml(ex.title) + ' — ' + escHtml(ex.org) + '</strong><span class="rt">' + escHtml(ex.period) + '</span><br/>' + escHtml(ex.summary) + '</div>';
+        }).join('') +
+      '</div>' +
       '<div class="rv-sec"><h3>Technical Skills</h3>' +
         PORTFOLIO_DATA.skills.categories.map(function (c) {
           return '<div class="rv-it"><strong>' + escHtml(c.title) + ':</strong> ' + escHtml(c.tags.join(' · ')) + '</div>';
@@ -1157,20 +1169,24 @@ function renderResumeWin() {
       '</div>' +
       '<div class="rv-sec"><h3>Featured Projects</h3>' +
         topProj.map(function (pr) {
-          return '<div class="rv-it"><strong>' + escHtml(pr.name) + '</strong><span class="rt">' + escHtml(pr.year) + ' · ' + escHtml(pr.status) + '</span><br/>' + escHtml(pr.tagline) + ' · ' + escHtml(pr.stack.slice(0, 4).join(' · ')) + '</div>';
+          return '<div class="rv-it"><strong>' + escHtml(pr.name) + '</strong><span class="rt">' + escHtml(pr.year) + ' · ' + escHtml(pr.status) + '</span><br/>' + escHtml(pr.summary) + '</div>';
         }).join('') +
       '</div>' +
-      '<div class="rv-sec"><h3>Experience</h3>' +
-        p.experience.map(function (ex) {
-          return '<div class="rv-it"><strong>' + escHtml(ex.title) + ' — ' + escHtml(ex.org) + '</strong><span class="rt">' + escHtml(ex.period) + '</span><br/>' + escHtml(ex.summary) + '</div>';
-        }).join('') +
+      '<div class="rv-sec"><h3>Certificates</h3>' +
+        '<div class="rv-it"><strong>Data Structures &amp; Algorithms using Java</strong><span class="rt">July 2025</span><br/>Cipher Schools · Verified Java + OOPs (70h)</div>' +
+        '<div class="rv-it"><strong>Cloud Computing</strong><span class="rt">March 2025</span><br/>NPTEL Certification</div>' +
+        '<div class="rv-it"><strong>Google, IBM, Rice, Colorado &amp; Skillsoft</strong><span class="rt">2024 – 2026</span><br/>Networking, OS/Hardware, Computational Theory &amp; Engineering Leadership</div>' +
+      '</div>' +
+      '<div class="rv-sec"><h3>Achievements</h3>' +
+        '<div class="rv-it">• <strong>Secured 4th Place among 200+ Teams</strong> — University-Level Hackathon</div>' +
+        '<div class="rv-it">• <strong>Co-organiser, CHAKRAVYUH (2025)</strong> — National Cybersecurity CTF at LPU</div>' +
+        '<div class="rv-it">• <strong>SIH 2025 Participant</strong> — AI Predictive Heat Stroke Prevention Wearable System (Full-Stack &amp; AI Lead · Patent Invention)</div>' +
       '</div>' +
       '<div class="rv-sec"><h3>Education</h3>' +
         p.education.map(function (ed) {
           return '<div class="rv-it"><strong>' + escHtml(ed.school) + '</strong><span class="rt">' + escHtml(ed.period) + '</span><br/>' + escHtml(ed.detail) + '</div>';
         }).join('') +
       '</div>' +
-      '<div class="rv-sec"><h3>Highlights</h3><div class="rv-it">SIH 2025 · 4th University Hackathon · 200+ DSA · 10+ Verified Certs · CHAKRAVYUH CTF Organizer</div></div>' +
     '</div>';
 }
 
@@ -1183,8 +1199,14 @@ function copyResumeText() {
   var p = PORTFOLIO_DATA.profile;
   var txt = p.name + ' — ' + p.role + ' (' + p.yearLabel + ')\n' +
     p.email + ' | ' + p.phone + ' | ' + p.github + '\n\n' +
+    'Internship:\n' + p.experience.map(function (ex) {
+      return '- ' + ex.title + ' @ ' + ex.org + ' (' + ex.period + '): ' + ex.summary;
+    }).join('\n') + '\n\n' +
     'Projects:\n' + PORTFOLIO_DATA.projects.slice(0, 6).map(function (pr) {
       return '- ' + pr.name + ' (' + pr.year + '): ' + pr.tagline + (pr.live ? ' [' + pr.live + ']' : '');
+    }).join('\n') + '\n\n' +
+    'Education:\n' + p.education.map(function (ed) {
+      return '- ' + ed.school + ' (' + ed.period + '): ' + ed.detail;
     }).join('\n');
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(txt).then(function () {
@@ -1197,18 +1219,18 @@ function copyResumeText() {
 function renderGalleryWin() {
   var el = document.getElementById('gl-body');
   if (!el) return;
-  var p1 = (window.IM && IM.p1) || '';
-  var av = (window.IM && IM.av) || '';
-  var p2 = (window.IM && IM.p2) || '';
+  var portrait = (window.IM && IM.p1) || window.DP_BASE_WALL || 'assets/portrait.jpg';
+  var showcaseIds = ['deceptra-ai', 'suppsync', 'aqarflow'];
   el.innerHTML = '<div class="gl-g">' +
-    (p1 ? '<div class="gl-i" onclick="lb(\'' + p1 + '\')"><img src="' + p1 + '" alt="Diwaker Pandey at LPU campus"/><div class="gl-cap">LPU Campus Snapshot</div></div>' : '') +
-    (av ? '<div class="gl-i" onclick="lb(\'' + av + '\')"><img src="' + av + '" alt="Diwaker Pandey developer avatar"/><div class="gl-cap">Developer Profile · DP</div></div>' : '') +
-    (p2 ? '<div class="gl-i" onclick="lb(\'' + p2 + '\')"><img src="' + p2 + '" alt="Diwaker Pandey event photograph"/><div class="gl-cap">Campus & Community</div></div>' : '') +
-    '<div class="gl-i" onclick="openProjectDetail(\'deceptra-ai\')" style="background:linear-gradient(135deg,rgba(255,149,0,.22),rgba(0,209,255,.16));display:flex;flex-direction:column;justify-content:center;padding:14px">' +
-      '<div style="font-family:var(--mono);font-size:.6rem;color:var(--gold);margin-bottom:4px">FEATURED CASE STUDY</div>' +
-      '<div style="font-size:.92rem;font-weight:800;color:#fff;margin-bottom:3px">Deceptra-AI</div>' +
-      '<div style="font-size:.66rem;color:var(--text2);line-height:1.4">Multimodal Deepfake & Fraud Detection · Tap to inspect</div>' +
-    '</div>' +
+    '<div class="gl-i" onclick="lb(\'' + portrait + '\')"><img src="' + portrait + '" alt="Diwaker Pandey at LPU campus"/><div class="gl-cap">LPU Campus Portrait</div></div>' +
+    showcaseIds.map(function (pid) {
+      var pr = PORTFOLIO_DATA.projects.find(function (x) { return x.id === pid; });
+      if (!pr) return '';
+      return '<div class="gl-i" onclick="openProjectDetail(\'' + pr.id + '\')" style="background:' + pr.grad + ';display:flex;flex-direction:column;justify-content:center;padding:13px">' +
+        '<div style="font-family:var(--mono);font-size:.58rem;color:var(--gold2);margin-bottom:4px">' + escHtml(pr.code) + ' · ' + escHtml(pr.year) + '</div>' +
+        '<div style="font-size:.88rem;font-weight:800;color:#fff;margin-bottom:3px">' + escHtml(pr.name) + '</div>' +
+        '<div style="font-size:.64rem;color:var(--text2);line-height:1.4">' + escHtml(pr.tagline) + '</div></div>';
+    }).join('') +
   '</div>';
 }
 
@@ -1221,7 +1243,7 @@ function renderWallpaperWin() {
     '<div class="wp-grid">' +
     PORTFOLIO_DATA.wallpapers.map(function (w, idx) {
       var bgStyle = w.type === 'base'
-        ? 'background-image:url(' + ((window.DP_BASE_WALL) || (window.IM && IM.av) || '') + ');filter:grayscale(1) contrast(1.2)'
+        ? 'background-image:url(' + (window.DP_BASE_WALL || 'assets/portrait.jpg') + ');filter:grayscale(1) contrast(1.2)'
         : 'background-image:url(\'' + escHtml(w.thumb) + '\')';
       var isOn = active === w.id || (!window.activeWallId && idx === 0);
       return '<div class="wp-opt' + (isOn ? ' on' : '') + '" role="button" tabindex="0" onclick="changeWall(\'' + escHtml(w.url || '') + '\',\'' + w.id + '\')">' +
@@ -1238,13 +1260,13 @@ function renderSysWin() {
   var el = document.getElementById('sy-body');
   if (!el) return;
   el.innerHTML = '<div class="sy">' +
-    '<div style="text-align:center;padding:6px 0 4px">' + dpSquircle('sys', 52, 24) +
+    '<div style="text-align:center;padding:6px 0 4px">' + dpBrandLogoSvg(50, false) +
       '<div style="font-size:1.05rem;font-weight:700;color:#fff;margin-top:7px">' + escHtml(PORTFOLIO_DATA.profile.osVersion) + '</div>' +
-      '<div style="font-size:.68rem;color:var(--text3)">Dark Glassmorphic Portfolio Edition</div></div>' +
-    '<div class="sy-c"><div class="sy-i">' + dpSvg('skills', 16) + '</div><div><div class="sy-l">Architecture</div><div class="sy-v">Full Stack & AI Engineering · CSE \'27</div></div></div>' +
-    '<div class="sy-c"><div class="sy-i">' + dpSvg('projects', 16) + '</div><div style="flex:1"><div class="sy-l">Projects Shipped</div><div class="sy-v">' + PORTFOLIO_DATA.projects.length + ' Verified Portfolio Builds</div><div class="sy-bar"><div class="sy-bf" style="width:85%"></div></div></div></div>' +
-    '<div class="sy-c"><div class="sy-i">' + dpSvg('ach', 16) + '</div><div style="flex:1"><div class="sy-l">DSA & Certifications</div><div class="sy-v">' + PORTFOLIO_DATA.profile.dsaSolved + ' Problems · ' + PORTFOLIO_DATA.certifications.length + ' Credentials</div><div class="sy-bar"><div class="sy-bf" style="width:76%;background:linear-gradient(90deg,var(--cyan),#0099BB)"></div></div></div></div>' +
-    '<div class="sy-c"><div class="sy-i">' + dpSvg('music', 16) + '</div><div><div class="sy-l">Audio Subsystem</div><div class="sy-v">YouTube Background Player · Zero Popups</div></div></div>' +
+      '<div style="font-size:.68rem;color:var(--text3)">Diwaker Pandey · Full Stack &amp; AI Portfolio</div></div>' +
+    '<div class="sy-c"><div class="sy-i">' + dpSvg('skills', 16) + '</div><div><div class="sy-l">Experience</div><div class="sy-v">Ex-Intern @ Unified Mentor (Backend)</div></div></div>' +
+    '<div class="sy-c"><div class="sy-i">' + dpSvg('projects', 16) + '</div><div style="flex:1"><div class="sy-l">Projects Shipped</div><div class="sy-v">' + PORTFOLIO_DATA.projects.length + ' Verified Portfolio Builds</div><div class="sy-bar"><div class="sy-bf" style="width:88%"></div></div></div></div>' +
+    '<div class="sy-c"><div class="sy-i">' + dpSvg('ach', 16) + '</div><div style="flex:1"><div class="sy-l">DSA &amp; Credentials</div><div class="sy-v">' + PORTFOLIO_DATA.profile.dsaSolved + ' Problems · ' + PORTFOLIO_DATA.certifications.length + ' Certs · 4th/200+</div><div class="sy-bar"><div class="sy-bf" style="width:78%;background:linear-gradient(90deg,var(--cyan),#0099BB)"></div></div></div></div>' +
+    '<div class="sy-c"><div class="sy-i">' + dpSvg('music', 16) + '</div><div><div class="sy-l">Compositor &amp; Audio</div><div class="sy-v">Batched Halftone Shader · Background Audio</div></div></div>' +
   '</div>';
 }
 
@@ -1438,7 +1460,12 @@ var tHist = [], tHi = -1;
 
 function askKnowledge(topic) {
   var q = topic.toLowerCase();
-  if (!q) return "Usage: ask <topic>  (try: ask projects, ask skills, ask lpu, ask contact, ask deceptra)";
+  if (!q) return "Usage: ask <topic>  (try: ask intern, ask projects, ask skills, ask lpu, ask contact, ask deceptra)";
+  if (q.indexOf('intern') > -1 || q.indexOf('exp') > -1 || q.indexOf('unified') > -1 || q.indexOf('job') > -1) {
+    return PORTFOLIO_DATA.profile.experience.map(function (ex) {
+      return '• ' + ex.title + ' @ ' + ex.org + ' (' + ex.period + ')\n  ' + ex.summary;
+    }).join('\n');
+  }
   if (q.indexOf('project') > -1 || q.indexOf('build') > -1 || q.indexOf('work') > -1) {
     return PORTFOLIO_DATA.projects.slice(0, 6).map(function (pr) {
       return '• ' + pr.name + ' (' + pr.year + ') — ' + pr.tagline + (pr.live ? ' → ' + pr.live : '');
@@ -1457,7 +1484,7 @@ function askKnowledge(topic) {
   if (matchProj) {
     return matchProj.name + ' (' + matchProj.year + ')\n' + matchProj.summary + '\nStack: ' + matchProj.stack.join(', ') + '\nRepo: ' + matchProj.github + (matchProj.live ? '\nLive: ' + matchProj.live : '');
   }
-  return 'Try asking about: deceptra, aqarflow, civicpulse, suppsync, infrapulse3d, skills, lpu, or contact.';
+  return 'Try asking about: intern, deceptra, suppsync, aqarflow, civicpulse, skills, lpu, or contact.';
 }
 
 function runTermCmd(rawCmd) {
@@ -1468,9 +1495,11 @@ function runTermCmd(rawCmd) {
   tLine('diwaker@DP_OS:~$ ' + cmd, 'tc');
 
   var cmds = {
-    help: 'Commands:\n  about · whoami · projects · skills · contact · neofetch\n  project <name> · ask <topic> · open <app> · ls · clear · date\n  hire · ping [host] · cowsay [text] · matrix · hack',
-    about: 'Name: ' + PORTFOLIO_DATA.profile.name + '\nRole: ' + PORTFOLIO_DATA.profile.role + '\nUni: ' + PORTFOLIO_DATA.profile.degree + ' · CGPA ' + PORTFOLIO_DATA.profile.cgpa + '\nMotto: ' + PORTFOLIO_DATA.profile.motto,
-    whoami: 'diwaker@DP_OS · ' + PORTFOLIO_DATA.profile.role + ' (' + PORTFOLIO_DATA.profile.yearLabel + ')\nSIH 2025 · CTF Organizer · ' + PORTFOLIO_DATA.profile.dsaSolved + ' DSA · ' + PORTFOLIO_DATA.projects.length + ' Projects',
+    help: 'Commands:\n  about · exp · whoami · projects · skills · contact · neofetch\n  project <name> · ask <topic> · open <app> · ls · clear · date\n  hire · ping [host] · cowsay [text] · matrix · hack',
+    about: 'Name: ' + PORTFOLIO_DATA.profile.name + '\nRole: ' + PORTFOLIO_DATA.profile.role + '\nExp: Unified Mentor Backend Intern (May–Aug 2026)\nUni: ' + PORTFOLIO_DATA.profile.degree + ' · CGPA ' + PORTFOLIO_DATA.profile.cgpa + '\nMotto: ' + PORTFOLIO_DATA.profile.motto,
+    exp: askKnowledge('intern'),
+    internship: askKnowledge('intern'),
+    whoami: 'diwaker@DP_OS · ' + PORTFOLIO_DATA.profile.role + ' · Ex-Unified Mentor Intern\nSIH 2025 Patent Invention · 4th/200+ Hackathon · ' + PORTFOLIO_DATA.profile.dsaSolved + ' DSA · ' + PORTFOLIO_DATA.projects.length + ' Projects',
     skills: askKnowledge('skills'),
     projects: PORTFOLIO_DATA.projects.map(function (pr, i) { return (i + 1) + '. ' + pr.name + ' [' + pr.status + '] — ' + pr.tagline; }).join('\n'),
     contact: askKnowledge('contact'),
@@ -1568,23 +1597,33 @@ function initMusic() {
     }).join('');
   }
   syncMiniMusicWidgets();
-  if (window.YT && YT.Player) { createYTP(); return; }
-  var s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  s.onerror = function () { ytOk = false; updateMusicSt('Offline / API unavailable'); };
-  document.head.appendChild(s);
+  var loadApi = function () {
+    if (window.YT && YT.Player) { createYTP(); return; }
+    if (document.querySelector('script[src*="youtube.com/iframe_api"]')) return;
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.async = true;
+    s.onerror = function () { ytOk = false; updateMusicSt('Offline / API unavailable'); };
+    document.head.appendChild(s);
+  };
+  if (window.requestIdleCallback) requestIdleCallback(loadApi, { timeout: 1400 });
+  else setTimeout(loadApi, 650);
 }
 
-window.onYouTubeIframeAPIReady = function () { setTimeout(createYTP, 300); };
+window.onYouTubeIframeAPIReady = function () { setTimeout(createYTP, 250); };
 
 function createYTP() {
   var c = document.getElementById('ytc');
   if (!c || document.getElementById('ytp')) return;
   var d = document.createElement('div'); d.id = 'ytp'; c.appendChild(d);
+  var pVars = { autoplay: 0, controls: 0, mute: 0, playsinline: 1, rel: 0, modestbranding: 1 };
+  if (window.location.protocol && window.location.protocol.indexOf('http') === 0) {
+    pVars.origin = window.location.origin;
+  }
   try {
     ytP = new YT.Player('ytp', {
       height: '1', width: '1',
-      playerVars: { autoplay: 0, controls: 0, mute: 0, playsinline: 1, rel: 0, modestbranding: 1, origin: window.location.origin },
+      playerVars: pVars,
       events: {
         onReady: function (e) { ytOk = true; e.target.setVolume(75); updateMusicSt('Ready · Select a track below'); },
         onStateChange: onYTState,
@@ -1711,78 +1750,98 @@ function updateMBMusic(isPlaying) {
   ind.querySelectorAll('.mb-bar').forEach(function (b) { b.style.animationPlayState = isPlaying ? 'running' : 'paused'; if (!isPlaying) b.style.height = '4px'; });
 }
 
-// ── GITHUB LIVE STATS (FULL REPO & LANGUAGE SYNC) ─
+// ── GITHUB LIVE STATS (CACHED + FULL REPO SYNC) ───
 function loadGH() {
   var user = PORTFOLIO_DATA.profile.githubUser;
   var lc = { 'TypeScript': '#3178c6', 'JavaScript': '#f1e05a', 'Python': '#3572A5', 'HTML': '#e34c26', 'CSS': '#563d7c', 'PHP': '#4F5D95', 'Java': '#b07219', 'C++': '#f34b7d', 'Ruby': '#701516' };
 
-  fetch('https://api.github.com/users/' + user, { headers: { 'Accept': 'application/vnd.github.v3+json' } })
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (!d || d.message) return;
-      document.getElementById('gh-name').textContent = d.name || d.login || user;
-      document.getElementById('gh-bio').textContent = d.bio || (PORTFOLIO_DATA.profile.role + ' · ' + PORTFOLIO_DATA.profile.yearLabel);
-      document.getElementById('gh-repos').textContent = String(d.public_repos != null ? d.public_repos : '21');
-      document.getElementById('gh-followers').textContent = String(d.followers != null ? d.followers : '0');
-      if (d.avatar_url) {
-        var aw = document.getElementById('gh-av-wrap');
-        aw.innerHTML = '<img src="' + d.avatar_url + '" alt="GitHub avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>';
-      }
-      var meta = document.getElementById('gh-meta');
-      if (meta) meta.innerHTML = (d.location ? '<span style="font-size:.63rem;color:#8b949e">Location: ' + escHtml(d.location) + '</span>' : '');
-    }).catch(function () {});
+  function renderProfile(d) {
+    if (!d || d.message) return;
+    document.getElementById('gh-name').textContent = d.name || d.login || user;
+    document.getElementById('gh-bio').textContent = d.bio || (PORTFOLIO_DATA.profile.role + ' · ' + PORTFOLIO_DATA.profile.yearLabel);
+    document.getElementById('gh-repos').textContent = String(d.public_repos != null ? d.public_repos : '21');
+    document.getElementById('gh-followers').textContent = String(d.followers != null ? d.followers : '0');
+    if (d.avatar_url) {
+      var aw = document.getElementById('gh-av-wrap');
+      aw.innerHTML = '<img src="' + d.avatar_url + '" alt="GitHub avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%"/>';
+    }
+    var meta = document.getElementById('gh-meta');
+    if (meta) meta.innerHTML = (d.location ? '<span style="font-size:.63rem;color:#8b949e">Location: ' + escHtml(d.location) + '</span>' : '');
+  }
 
-  fetch('https://api.github.com/users/' + user + '/repos?sort=updated&per_page=100&type=public', { headers: { 'Accept': 'application/vnd.github.v3+json' } })
-    .then(function (r) { return r.json(); })
-    .then(function (repos) {
-      if (!Array.isArray(repos)) return;
-      var stars = repos.reduce(function (a, r) { return a + (r.stargazers_count || 0); }, 0);
-      document.getElementById('gh-stars').textContent = String(stars);
+  function renderRepos(repos) {
+    if (!Array.isArray(repos)) return;
+    var stars = repos.reduce(function (a, r) { return a + (r.stargazers_count || 0); }, 0);
+    document.getElementById('gh-stars').textContent = String(stars);
 
-      var langs = {}, totalLangRepos = 0;
-      repos.forEach(function (r) {
-        if (r.language) { langs[r.language] = (langs[r.language] || 0) + 1; totalLangRepos++; }
-      });
-      var langEntries = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; });
-      var topLangEl = document.getElementById('gh-toplang');
-      if (topLangEl && langEntries.length) topLangEl.textContent = langEntries[0];
-
-      var lg = document.getElementById('gh-langs');
-      if (lg && langEntries.length) {
-        var barHtml = '<div class="gh-lang-bar" style="width:100%">' +
-          langEntries.map(function (l) {
-            var pct = Math.max(4, Math.round((langs[l] / totalLangRepos) * 100));
-            return '<div title="' + escHtml(l) + ' ' + pct + '%" style="width:' + pct + '%;background:' + (lc[l] || '#8b949e') + '"></div>';
-          }).join('') + '</div>';
-        var chipsHtml = langEntries.slice(0, 6).map(function (l) {
-          var pct = Math.round((langs[l] / totalLangRepos) * 100);
-          return '<div style="display:flex;align-items:center;gap:5px;background:rgba(22,27,34,.85);border:1px solid rgba(48,54,61,.9);border-radius:20px;padding:3px 9px">' +
-            '<div style="width:8px;height:8px;border-radius:50%;background:' + (lc[l] || '#8b949e') + '"></div>' +
-            '<span style="font-size:.64rem;color:#e6edf3">' + escHtml(l) + ' ' + pct + '%</span></div>';
-        }).join('');
-        lg.innerHTML = barHtml + chipsHtml;
-      }
-
-      // Showcase top recent/starred flagship repos (exclude profile meta repo if empty)
-      var sorted = repos.filter(function (r) { return r.name !== user; }).slice(0, 6);
-      var rl = document.getElementById('gh-repos-list');
-      if (rl) {
-        rl.innerHTML = sorted.map(function (r) {
-          return '<a href="' + safeHref(r.html_url) + '" target="_blank" rel="noopener noreferrer" class="gh-repo">' +
-            '<div class="gh-repo-name"><span>⬡ ' + escHtml(r.name) + '</span><span style="font-size:.64rem;color:#8b949e">' + (r.homepage ? '↗ Live' : '') + '</span></div>' +
-            '<div class="gh-repo-desc">' + escHtml(r.description || 'Repository on GitHub') + '</div>' +
-            '<div class="gh-repo-meta">' + (r.language ? '<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:' + (lc[r.language] || '#8b949e') + '"></span>' + escHtml(r.language) + '</span>' : '') +
-            '<span>★ ' + r.stargazers_count + '</span></div></a>';
-        }).join('');
-      }
-    }).catch(function () {
-      var rl = document.getElementById('gh-repos-list');
-      if (rl) {
-        rl.innerHTML = PORTFOLIO_DATA.projects.slice(0, 4).map(function (pr) {
-          return '<a href="' + safeHref(pr.github) + '" target="_blank" rel="noopener noreferrer" class="gh-repo"><div class="gh-repo-name">⬡ ' + escHtml(pr.name) + '</div><div class="gh-repo-desc">' + escHtml(pr.tagline) + '</div></a>';
-        }).join('');
-      }
+    var langs = {}, totalLangRepos = 0;
+    repos.forEach(function (r) {
+      if (r.language) { langs[r.language] = (langs[r.language] || 0) + 1; totalLangRepos++; }
     });
+    var langEntries = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; });
+    var topLangEl = document.getElementById('gh-toplang');
+    if (topLangEl && langEntries.length) topLangEl.textContent = langEntries[0];
+
+    var lg = document.getElementById('gh-langs');
+    if (lg && langEntries.length) {
+      var barHtml = '<div class="gh-lang-bar" style="width:100%">' +
+        langEntries.map(function (l) {
+          var pct = Math.max(4, Math.round((langs[l] / totalLangRepos) * 100));
+          return '<div title="' + escHtml(l) + ' ' + pct + '%" style="width:' + pct + '%;background:' + (lc[l] || '#8b949e') + '"></div>';
+        }).join('') + '</div>';
+      var chipsHtml = langEntries.slice(0, 6).map(function (l) {
+        var pct = Math.round((langs[l] / totalLangRepos) * 100);
+        return '<div style="display:flex;align-items:center;gap:5px;background:rgba(22,27,34,.85);border:1px solid rgba(48,54,61,.9);border-radius:20px;padding:3px 9px">' +
+          '<div style="width:8px;height:8px;border-radius:50%;background:' + (lc[l] || '#8b949e') + '"></div>' +
+          '<span style="font-size:.64rem;color:#e6edf3">' + escHtml(l) + ' ' + pct + '%</span></div>';
+      }).join('');
+      lg.innerHTML = barHtml + chipsHtml;
+    }
+
+    var sorted = repos.filter(function (r) { return r.name !== user; }).slice(0, 6);
+    var rl = document.getElementById('gh-repos-list');
+    if (rl) {
+      rl.innerHTML = sorted.map(function (r) {
+        return '<a href="' + safeHref(r.html_url) + '" target="_blank" rel="noopener noreferrer" class="gh-repo">' +
+          '<div class="gh-repo-name"><span>⬡ ' + escHtml(r.name) + '</span><span style="font-size:.64rem;color:#8b949e">' + (r.homepage ? '↗ Live' : '') + '</span></div>' +
+          '<div class="gh-repo-desc">' + escHtml(r.description || 'Repository on GitHub') + '</div>' +
+          '<div class="gh-repo-meta">' + (r.language ? '<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:' + (lc[r.language] || '#8b949e') + '"></span>' + escHtml(r.language) + '</span>' : '') +
+          '<span>★ ' + r.stargazers_count + '</span></div></a>';
+      }).join('');
+    }
+  }
+
+  try {
+    var cached = sessionStorage.getItem('dp_gh_cache');
+    if (cached) {
+      var parsed = JSON.parse(cached);
+      if (parsed && (Date.now() - parsed.ts) < 600000) {
+        renderProfile(parsed.profile);
+        renderRepos(parsed.repos);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  Promise.all([
+    fetch('https://api.github.com/users/' + user, { headers: { 'Accept': 'application/vnd.github.v3+json' } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch('https://api.github.com/users/' + user + '/repos?sort=updated&per_page=100&type=public', { headers: { 'Accept': 'application/vnd.github.v3+json' } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  ]).then(function (res) {
+    renderProfile(res[0]);
+    renderRepos(res[1]);
+    try { sessionStorage.setItem('dp_gh_cache', JSON.stringify({ ts: Date.now(), profile: res[0], repos: res[1] })); } catch (e) {}
+  }).catch(function () {
+    document.getElementById('gh-repos').textContent = '21';
+    document.getElementById('gh-stars').textContent = '4';
+    document.getElementById('gh-followers').textContent = '3';
+    document.getElementById('gh-toplang').textContent = 'TypeScript';
+    var rl = document.getElementById('gh-repos-list');
+    if (rl) {
+      rl.innerHTML = PORTFOLIO_DATA.projects.slice(0, 5).map(function (pr) {
+        return '<a href="' + safeHref(pr.github) + '" target="_blank" rel="noopener noreferrer" class="gh-repo"><div class="gh-repo-name">⬡ ' + escHtml(pr.name) + '</div><div class="gh-repo-desc">' + escHtml(pr.tagline) + '</div></a>';
+      }).join('');
+    }
+  });
 }
 
 // ── iMESSAGE ──────────────────────────────────────
