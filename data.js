@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════
-//  DP_OS v4.2 — CENTRALIZED DATA & VECTOR BRAND SYSTEM
+//  DP OS — CENTRALIZED DATA & VECTOR BRAND SYSTEM
 //  Single source of truth for OS, Finder, Terminal, Resume & Spotlight
 // ════════════════════════════════════════════════
 
@@ -60,7 +60,7 @@ var PORTFOLIO_DATA = {
     instagram: 'https://instagram.com/diwaker_pandey21',
     instagramHandle: '@diwaker_pandey21',
     motto: 'I turn chai into commits.',
-    osVersion: 'DP_OS v4.2',
+    osVersion: 'DP OS',
     dsaSolved: '200+',
     certCount: '12+',
     // CGPA (7.24) & school percentages (82%, 80.6%) strictly preserved per user instruction
@@ -482,7 +482,7 @@ var PORTFOLIO_DATA = {
 
   iReplies: [
     'Thanks for reaching out! Email me: diwakerp050@gmail.com',
-    "Appreciate you exploring DP_OS! Let's build something impactful.",
+    "Appreciate you exploring DP OS! Let's build something impactful.",
     'WhatsApp direct: +91 7870871950',
     'Ask me about my Unified Mentor backend internship or Deceptra-AI!',
     'Check github.com/DiwakerPandey21 for full-stack & AI codebases.',

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════
-//  DP_OS v4.2 — CORE RUNTIME
+//  DP OS — CORE RUNTIME
 // ════════════════════════════════════════════════
 
 function escHtml(str) {
@@ -462,7 +462,7 @@ function startDesk(isGuest) {
 
   setTimeout(function () {
     notify(
-      isGuest ? 'Guest Session Active' : 'Welcome to DP_OS v4.2',
+      isGuest ? 'Guest Session Active' : 'Welcome to DP OS',
       'Explore Projects, Spotlight (⌘Space) or Terminal (⌘K).'
     );
   }, 550);
@@ -561,7 +561,7 @@ function showStatusPop(kind, ev) {
     pop.innerHTML =
       '<div style="font-size:.7rem;font-weight:700;color:var(--gold);margin-bottom:6px;text-transform:uppercase;letter-spacing:.12em">Power & Session</div>' +
       '<div style="font-size:.82rem;font-weight:600;color:#fff;margin-bottom:4px">' + (battInfo.supported ? (battInfo.level + '% ' + (battInfo.charging ? '(Charging)' : '(Battery)')) : 'AC Power · Web Session') + '</div>' +
-      '<div style="font-size:.68rem;color:var(--text2);margin-bottom:10px">DP_OS running smoothly in dark glassmorphic mode.</div>' +
+      '<div style="font-size:.68rem;color:var(--text2);margin-bottom:10px">DP OS running smoothly in dark glassmorphic mode.</div>' +
       '<button type="button" class="rv-btn" style="width:100%" onclick="ow(\'sys\');closeAllMenus()">Open System Info</button>';
   } else {
     pop.innerHTML =
@@ -1492,14 +1492,14 @@ function runTermCmd(rawCmd) {
   if (!cmd) return;
   var lc = cmd.toLowerCase();
   tHist.unshift(cmd); tHi = -1;
-  tLine('diwaker@DP_OS:~$ ' + cmd, 'tc');
+  tLine('diwaker@dp-os:~$ ' + cmd, 'tc');
 
   var cmds = {
     help: 'Commands:\n  about · exp · whoami · projects · skills · contact · neofetch\n  project <name> · ask <topic> · open <app> · ls · clear · date\n  hire · ping [host] · cowsay [text] · matrix · hack',
     about: 'Name: ' + PORTFOLIO_DATA.profile.name + '\nRole: ' + PORTFOLIO_DATA.profile.role + '\nExp: Unified Mentor Backend Intern (May–Aug 2026)\nUni: ' + PORTFOLIO_DATA.profile.degree + ' · CGPA ' + PORTFOLIO_DATA.profile.cgpa + '\nMotto: ' + PORTFOLIO_DATA.profile.motto,
     exp: askKnowledge('intern'),
     internship: askKnowledge('intern'),
-    whoami: 'diwaker@DP_OS · ' + PORTFOLIO_DATA.profile.role + ' · Ex-Unified Mentor Intern\nSIH 2025 Patent Invention · 4th/200+ Hackathon · ' + PORTFOLIO_DATA.profile.dsaSolved + ' DSA · ' + PORTFOLIO_DATA.projects.length + ' Projects',
+    whoami: 'diwaker@dp-os · ' + PORTFOLIO_DATA.profile.role + ' · Ex-Unified Mentor Intern\nSIH 2025 Patent Invention · 4th/200+ Hackathon · ' + PORTFOLIO_DATA.profile.dsaSolved + ' DSA · ' + PORTFOLIO_DATA.projects.length + ' Projects',
     skills: askKnowledge('skills'),
     projects: PORTFOLIO_DATA.projects.map(function (pr, i) { return (i + 1) + '. ' + pr.name + ' [' + pr.status + '] — ' + pr.tagline; }).join('\n'),
     contact: askKnowledge('contact'),
