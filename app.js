@@ -327,7 +327,8 @@ function renderStageAndPocketHome() {
       '<p class="dh-p">' + escHtml(p.heroSub) + '</p>' +
       '<div class="dh-ctas">' +
         '<button type="button" class="cta-pri" onclick="ow(\'projects\')">' + dpSvg('projects', 15) + ' Explore Projects (' + PORTFOLIO_DATA.projects.length + ')</button>' +
-        '<button type="button" class="cta-sec" onclick="ow(\'term\')">' + dpSvg('term', 15) + ' Ask Terminal · ⌘K</button>' +
+        '<button type="button" class="cta-sec" onclick="ow(\'bot\')">' + dpSvg('bot', 15) + ' Ask 3D OrangeBot</button>' +
+        '<button type="button" class="cta-sec" onclick="ow(\'term\')">' + dpSvg('term', 15) + ' Terminal · ⌘K</button>' +
       '</div>' +
       '<div class="dh-kbs"><span>⌘Space Spotlight</span><span>⌘K Terminal</span><span>Right-click Wallpaper</span></div>';
   }
@@ -345,6 +346,7 @@ function renderStageAndPocketHome() {
         '<p style="font-size:.77rem;color:var(--text2);line-height:1.55;margin-bottom:13px">' + escHtml(p.heroSub) + '</p>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="cta-pri" onclick="ow(\'projects\')">Explore Projects</button>' +
+          '<button type="button" class="cta-sec" onclick="ow(\'bot\')">3D OrangeBot AI</button>' +
           '<button type="button" class="cta-sec" onclick="ow(\'resume\')">Resume / PDF</button>' +
         '</div>' +
       '</div>' +
@@ -670,6 +672,7 @@ function ow(id) {
     focusWin(id);
     updateStageDimming();
     if (id === 'github') loadGH();
+    if (id === 'bot') initOrangeBotWin();
     if (id === 'term') setTimeout(function () { var ti = document.getElementById('ti'); if (ti) ti.focus(); }, 60);
     return;
   }
@@ -719,6 +722,7 @@ function ow(id) {
   if (id === 'skills') setTimeout(animBars, 200);
   if (id === 'snake') snakeInit();
   if (id === 'github') setTimeout(loadGH, 150);
+  if (id === 'bot') initOrangeBotWin();
   if (id === 'term') setTimeout(function () { var ti = document.getElementById('ti'); if (ti) ti.focus(); }, 80);
   playSfx('pop');
 }
@@ -780,6 +784,9 @@ function xw(id) {
   }
   focusWin(id);
   updateStageDimming();
+  if (id === 'bot' && typeof botCtrl !== 'undefined' && botCtrl) {
+    setTimeout(function () { botCtrl.resize(); }, 60);
+  }
 }
 
 function drag(win, bar) {
@@ -1597,6 +1604,8 @@ function initMusic() {
     }).join('');
   }
   syncMiniMusicWidgets();
+  var idxEl = document.getElementById('ipod-track-idx');
+  if (idxEl) idxEl.textContent = '0 / ' + PORTFOLIO_DATA.tracks.length;
   var loadApi = function () {
     if (window.YT && YT.Player) { createYTP(); return; }
     if (document.querySelector('script[src*="youtube.com/iframe_api"]')) return;
@@ -1625,9 +1634,9 @@ function createYTP() {
       height: '1', width: '1',
       playerVars: pVars,
       events: {
-        onReady: function (e) { ytOk = true; e.target.setVolume(75); updateMusicSt('Ready · Select a track below'); },
+        onReady: function (e) { ytOk = true; e.target.setVolume(75); updateMusicSt('Ready'); },
         onStateChange: onYTState,
-        onError: function () { ytOk = false; updateMusicSt('Track error — try another'); }
+        onError: function () { ytOk = false; updateMusicSt('Try next track'); }
       }
     });
   } catch (err) { ytOk = false; updateMusicSt('Audio player unavailable'); }
@@ -1638,7 +1647,7 @@ function onYTState(e) {
     playing = true;
     updatePlayButtons();
     document.getElementById('aa').classList.add('sp');
-    updateMusicSt('Playing in background');
+    updateMusicSt('Playing');
     updateMBMusic(true);
     startProg();
   } else if (e.data === YT.PlayerState.PAUSED) {
@@ -1688,17 +1697,20 @@ function selTr(i) {
   document.querySelectorAll('.pl-it').forEach(function (el, j) { el.classList.toggle('on', j === i); });
   document.getElementById('mb-music-title').textContent = tr.t + ' — ' + tr.a;
   syncMiniMusicWidgets();
+  var idxEl = document.getElementById('ipod-track-idx');
+  if (idxEl) idxEl.textContent = (i + 1) + ' / ' + PORTFOLIO_DATA.tracks.length;
+  ipodToggleMenu(false);
 
   if (ytOk && ytP && ytP.loadVideoById) {
     try {
       ytP.loadVideoById({ videoId: tr.yt, startSeconds: 0 });
-      updateMusicSt('Loading: ' + tr.t + '...');
+      updateMusicSt('Loading...');
       playing = true;
       updatePlayButtons();
-    } catch (err) { updateMusicSt('Error loading track'); }
+    } catch (err) { updateMusicSt('Load error'); }
   } else {
-    updateMusicSt('Connecting to YouTube player...');
-    setTimeout(function () { if (ytOk && ytP) selTr(i); else updateMusicSt('Audio unavailable · Check network'); }, 1400);
+    updateMusicSt('Connecting...');
+    setTimeout(function () { if (ytOk && ytP) selTr(i); else updateMusicSt('Audio offline'); }, 1400);
   }
 }
 
@@ -1733,8 +1745,29 @@ function startProg() {
 function seekTr(e) { if (ytOk && ytP) try { ytP.seekTo(ytP.getDuration() * (e.offsetX / e.currentTarget.offsetWidth)); } catch (e) {} }
 function setVol(e) {
   var p = Math.max(0, Math.min(1, e.offsetX / e.currentTarget.offsetWidth));
-  document.getElementById('vol-f').style.width = (p * 100) + '%';
-  if (ytOk && ytP) try { ytP.setVolume(p * 100); } catch (e) {}
+  var pct = Math.round(p * 100);
+  document.getElementById('vol-f').style.width = pct + '%';
+  var vp = document.getElementById('ipod-vol-pct');
+  if (vp) vp.textContent = String(pct);
+  if (ytOk && ytP) try { ytP.setVolume(pct); } catch (err) {}
+}
+function ipodToggleMenu(forceMenu) {
+  var scr = document.getElementById('ipod-screen');
+  var lbl = document.getElementById('ipod-mode-lbl');
+  if (!scr) return;
+  var nextMenu = typeof forceMenu === 'boolean' ? forceMenu : !scr.classList.contains('menu-mode');
+  scr.classList.toggle('menu-mode', nextMenu);
+  if (lbl) lbl.textContent = nextMenu ? 'Playlist' : 'Now Playing';
+  if (typeof playSfx === 'function' && typeof forceMenu !== 'boolean') playSfx('click');
+}
+function ipodCenter() {
+  var scr = document.getElementById('ipod-screen');
+  if (scr && scr.classList.contains('menu-mode')) {
+    if (curTr < 0) selTr(0);
+    else { ipodToggleMenu(false); togglePlay(); }
+    return;
+  }
+  togglePlay();
 }
 function fmtT(s) { return Math.floor(s / 60) + ':' + pad(Math.floor(s % 60)); }
 function updateMusicSt(txt) {
@@ -1868,6 +1901,406 @@ function imsgSend() {
   }, 600);
 }
 function sendQR(msg) { var inp = document.getElementById('imsg-in'); if (inp) { inp.value = msg; imsgSend(); } }
+
+// ── 3D ORANGEBOT GEMINI AI CHATBOT ───────────────
+var botCtrl = null;
+var botModPromise = null;
+var botHistory = [];
+var botCurEmote = 'wave';
+var botBusy = false;
+var BOT_EMOTES = ['wave', 'happy', 'love', 'excited', 'wink', 'cool', 'think', 'shocked', 'cry'];
+var BOT_VALID_NAVS = {
+  about: 1, projects: 1, skills: 1, certs: 1, ach: 1, resume: 1, contact: 1, music: 1, github: 1,
+  'proj:deceptra-ai': 1, 'proj:suppsync': 1, 'proj:aqarflow': 1, 'proj:civicpulse': 1, 'proj:infrapulse3d': 1,
+  'proj:promptray': 1, 'proj:greenthumb': 1, 'proj:citizen-sentinel': 1, 'proj:dropout-predictor': 1,
+  'proj:fertilizer-planner': 1, 'proj:eventezy': 1
+};
+var BOT_EMOTE_CAPTIONS = {
+  wave: 'Wave · Saying Hi!',
+  happy: 'Happy · Ready to Help',
+  love: 'Smile · Feeling Grateful',
+  excited: 'Excited · Full Energy',
+  wink: 'Wink · Insider Note',
+  cool: 'Cool · Confident Mode',
+  think: 'Thinking · Processing',
+  shocked: 'Shocked · Mind Blown!',
+  cry: 'Puppy Eyes · Aww'
+};
+
+function botIsNetlifyHost() {
+  var h = window.location.hostname || '';
+  if (!h) return false;
+  var isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|::1)$/i.test(h);
+  return !isLocal || window.location.port === '8888';
+}
+
+function botGetSessionKey() {
+  try { return (window.sessionStorage.getItem('dp_bot_gemini_key') || '').trim(); }
+  catch (e) { return ''; }
+}
+
+function botUpdateModeSub() {
+  var sub = document.getElementById('bot-mode-sub');
+  if (!sub) return;
+  if (botGetSessionKey()) sub.textContent = 'Gemini Direct (Session Key)';
+  else if (botIsNetlifyHost()) sub.textContent = 'Gemini Proxy · Netlify Env';
+  else sub.textContent = 'Smart Local Engine · Ready';
+}
+
+function botSetStatus(txt, state) {
+  var stTxt = document.getElementById('bot-st-txt');
+  var stDot = document.getElementById('bot-st-dot');
+  if (stTxt) stTxt.textContent = txt;
+  if (stDot) {
+    stDot.classList.toggle('ready', state === 'ready');
+    stDot.classList.toggle('err', state === 'err');
+  }
+}
+
+function botTriggerEmote(emote, fromUser) {
+  var next = BOT_EMOTE_CAPTIONS[emote] ? emote : 'happy';
+  botCurEmote = next;
+  if (botCtrl) botCtrl.setEmote(next);
+  document.querySelectorAll('.bot-echip').forEach(function (el) {
+    el.classList.toggle('on', el.getAttribute('data-emote') === next);
+  });
+  var cap = document.getElementById('bot-emote-caption');
+  if (cap) cap.textContent = BOT_EMOTE_CAPTIONS[next] || next;
+  if (fromUser && typeof playSfx === 'function') playSfx('pop');
+}
+
+function botResetCam() {
+  if (botCtrl) botCtrl.resetView();
+  if (typeof playSfx === 'function') playSfx('click');
+}
+
+function botToggleKeyDrawer() {
+  var d = document.getElementById('bot-key-drawer');
+  if (!d) return;
+  d.classList.toggle('on');
+  if (d.classList.contains('on')) {
+    var inp = document.getElementById('bot-key-inp');
+    if (inp) { inp.value = botGetSessionKey(); inp.focus(); }
+  }
+}
+
+function botSaveSessionKey() {
+  var inp = document.getElementById('bot-key-inp');
+  var val = inp ? inp.value.trim() : '';
+  try {
+    if (val) window.sessionStorage.setItem('dp_bot_gemini_key', val);
+    else window.sessionStorage.removeItem('dp_bot_gemini_key');
+  } catch (e) {}
+  botUpdateModeSub();
+  var d = document.getElementById('bot-key-drawer');
+  if (d) d.classList.remove('on');
+  botTriggerEmote(val ? 'excited' : 'happy', true);
+  if (typeof notify === 'function') notify('OrangeBot AI', val ? 'Session Gemini key activated for this tab.' : 'Session key cleared.');
+}
+
+function botClearSessionKey() {
+  try { window.sessionStorage.removeItem('dp_bot_gemini_key'); } catch (e) {}
+  var inp = document.getElementById('bot-key-inp');
+  if (inp) inp.value = '';
+  botUpdateModeSub();
+  var d = document.getElementById('bot-key-drawer');
+  if (d) d.classList.remove('on');
+}
+
+function botExecNav(target) {
+  if (!target) return;
+  if (target.indexOf('proj:') === 0 && typeof openProjectDetail === 'function') {
+    openProjectDetail(target.slice(5));
+  } else {
+    ow(target);
+  }
+  botTriggerEmote('wink', true);
+}
+
+function botAppendMsg(role, text, nav) {
+  var box = document.getElementById('bot-msgs');
+  if (!box) return;
+  var row = document.createElement('div');
+  row.className = 'bot-msg-row ' + (role === 'user' ? 'user' : 'bot');
+  var bubble = document.createElement('div');
+  bubble.className = 'bot-bubble';
+  bubble.textContent = text;
+  row.appendChild(bubble);
+  if (role !== 'user' && nav && nav.target && BOT_VALID_NAVS[nav.target]) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bot-nav-btn';
+    btn.textContent = '↗ ' + nav.label;
+    btn.onclick = function () { botExecNav(nav.target); };
+    row.appendChild(btn);
+  }
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function botRenderWelcome() {
+  var box = document.getElementById('bot-msgs');
+  if (!box || box.children.length > 0) return;
+  botAppendMsg(
+    'bot',
+    "Hey! I'm OrangeBot — Diwaker's 3D AI guide inside DP OS. Tap my visor or pick an expression on the left, drag to spin me 360°, or ask about Unified Mentor, Deceptra-AI, CGPA, and tech stack!",
+    { target: 'projects', label: 'Browse All Projects' }
+  );
+}
+
+function botResetChat() {
+  botHistory = [];
+  var box = document.getElementById('bot-msgs');
+  if (box) box.innerHTML = '';
+  botRenderWelcome();
+  botTriggerEmote('wave', true);
+}
+
+function initOrangeBotWin() {
+  botUpdateModeSub();
+  botRenderWelcome();
+  var host = document.getElementById('bot-canvas-host');
+  if (!host) return;
+  if (botCtrl) {
+    setTimeout(function () { botCtrl.resize(); }, 60);
+    return;
+  }
+  if (botModPromise) return;
+  botModPromise = import('./orangebot3d.js').then(function (mod) {
+    botCtrl = mod.mountOrangeBotStage(host, {
+      initialEmote: botCurEmote || 'wave',
+      onProgress: function (pct) {
+        var el = document.getElementById('bot-load-pct');
+        if (el) el.textContent = pct + '%';
+      },
+      onReady: function () {
+        var loader = document.getElementById('bot-loader');
+        if (loader) loader.classList.add('hidden');
+        botSetStatus('Online · 3D Ready', 'ready');
+        botTriggerEmote(botCurEmote || 'wave', false);
+      },
+      onError: function (msg) {
+        var loader = document.getElementById('bot-loader');
+        if (loader) loader.innerHTML = '<span style="color:#ff8080;padding:12px;text-align:center">' + escHtml(msg || '3D View unavailable') + '</span>';
+        botSetStatus('3D Fallback Mode', 'err');
+      },
+      onTap: function () {
+        var idx = BOT_EMOTES.indexOf(botCurEmote);
+        var next = BOT_EMOTES[(idx + 1) % BOT_EMOTES.length];
+        botTriggerEmote(next, true);
+      }
+    });
+    window._dpBot = botCtrl;
+  }).catch(function () {
+    botModPromise = null;
+    botSetStatus('3D Module Error', 'err');
+  });
+}
+
+function parseBotTagResponse(raw) {
+  var clean = String(raw || '').trim();
+  var emote = 'happy';
+  var nav = null;
+  var em = clean.match(/\[\[EMOTE:([a-z]+)\]\]/i);
+  if (em && BOT_EMOTE_CAPTIONS[em[1].toLowerCase()]) emote = em[1].toLowerCase();
+  var nm = clean.match(/\[\[NAV:([^|\]]+)\|([^\]]+)\]\]/i);
+  if (nm && BOT_VALID_NAVS[nm[1].trim()]) {
+    nav = { target: nm[1].trim(), label: nm[2].trim().slice(0, 40) };
+  }
+  clean = clean.replace(/\[\[EMOTE:[^\]]*\]\]/gi, '').replace(/\[\[NAV:[^\]]*\]\]/gi, '').trim();
+  return { text: clean, emote: emote, nav: nav };
+}
+
+function askOrangeBotLocal(text) {
+  var q = String(text || '').toLowerCase();
+  var p = PORTFOLIO_DATA.profile;
+  if (/^(hi|hey|hello|hola|namaste|yo)\b|\b(say hello|say hi|wave)\b/.test(q)) {
+    return {
+      text: 'Hey there! Welcome to DP OS — I can walk you through Diwaker’s backend internship at Unified Mentor, 11 shipped full-stack & AI builds, or his verified resume.',
+      emote: 'wave',
+      nav: { target: 'about', label: 'Meet Diwaker' }
+    };
+  }
+  if (/\b(shock|shocked|surprise|wow|omg|mind blown|crazy)\b/.test(q)) {
+    return {
+      text: 'Whoa!! Fun fact: Diwaker compressed my full 7.56 MB 3D rig into an 822 KB Draco GLB with 26 articulated bones running smoothly right inside DP OS!',
+      emote: 'shocked',
+      nav: { target: 'proj:deceptra-ai', label: 'Inspect Deceptra-AI' }
+    };
+  }
+  if (/\b(cry|sad|sorry|hurt|fail|broken|puppy)\b/.test(q)) {
+    return {
+      text: "Aww, don't worry! Every tricky bug just needs calm debugging — want to unwind with a track on the Dark Titanium DP iPod or play Snake?",
+      emote: 'cry',
+      nav: { target: 'music', label: 'Open DP iPod' }
+    };
+  }
+  if (/\b(love|smile|awesome|amazing|coolest|great|thank|thanks|cute)\b/.test(q)) {
+    return {
+      text: 'Thank you!! Always stoked to share Diwaker’s engineering work — feel free to jump straight to his contact links or resume anytime.',
+      emote: 'love',
+      nav: { target: 'contact', label: 'Open Contact Card' }
+    };
+  }
+  if (/\b(deceptra|deepfake|forensic|scam|bot)\b/.test(q)) {
+    return {
+      text: 'Deceptra-AI is Diwaker’s flagship multi-modal forensics platform combining real/fake detection across media, audio, and phishing links with my original 3D interactive mascot!',
+      emote: 'excited',
+      nav: { target: 'proj:deceptra-ai', label: 'Open Deceptra-AI Case Study' }
+    };
+  }
+  if (/\b(unified|mentor|intern|internship|experience|backend|job|work)\b/.test(q)) {
+    return {
+      text: 'At Unified Mentor (Backend Division), Diwaker worked as a Full-Stack Web Dev Intern architecting scalable Node.js & Express REST APIs, MongoDB schemas, JWT auth, RBAC, and React UIs.',
+      emote: 'cool',
+      nav: { target: 'about', label: 'View Experience Details' }
+    };
+  }
+  if (/\b(cgpa|gpa|grade|marks|percent|10th|12th|school|lpu|university|education|college)\b/.test(q)) {
+    return {
+      text: 'Diwaker is a Final Year B.Tech CSE (’27) student at LPU with a CGPA of 7.24, backed by 82% in Intermediate (12th) and 80.6% in Matriculation (10th).',
+      emote: 'happy',
+      nav: { target: 'resume', label: 'Open Verified Resume' }
+    };
+  }
+  if (/\b(suppsync|aqarflow|civicpulse|infrapulse|greenthumb|promptray|project|build|portfolio)\b/.test(q)) {
+    var matchedPr = PORTFOLIO_DATA.projects.find(function (pr) {
+      return q.indexOf(pr.name.toLowerCase().split(' ')[0]) > -1 || q.indexOf(pr.id.split('-')[0]) > -1;
+    });
+    if (matchedPr) {
+      return {
+        text: matchedPr.name + ' (' + matchedPr.year + '): ' + matchedPr.tagline + '. Built with ' + matchedPr.stack.slice(0, 4).join(', ') + '.',
+        emote: 'excited',
+        nav: { target: 'proj:' + matchedPr.id, label: 'Open ' + matchedPr.name }
+      };
+    }
+    return {
+      text: 'Diwaker has shipped ' + PORTFOLIO_DATA.projects.length + ' production projects including Deceptra-AI, SuppSync offline AI PWA, AqarFlow property SaaS, and CivicPulse 2.0.',
+      emote: 'excited',
+      nav: { target: 'projects', label: 'Open Projects Finder' }
+    };
+  }
+  if (/\b(skill|stack|tech|react|node|python|java|typescript|ai|ml|cloud)\b/.test(q)) {
+    return {
+      text: 'Diwaker builds full-stack web apps with React, Next.js, TypeScript, Node.js, Express, MongoDB, PostgreSQL, Firebase, and Python GenAI/Gemini workflows plus C++/Java DSA (200+ solved).',
+      emote: 'think',
+      nav: { target: 'skills', label: 'Inspect Skills Matrix' }
+    };
+  }
+  if (/\b(hack|ctf|win|award|achievement|cert|certificate|sih|chakravyuh)\b/.test(q)) {
+    return {
+      text: 'Highlights include 4th Place out of 200+ teams at University Hackathon, Smart India Hackathon 2025 AI wearable system leadership, and co-organising the CHAKRAVYUH National CTF!',
+      emote: 'excited',
+      nav: { target: 'ach', label: 'View Wins & CTF' }
+    };
+  }
+  if (/\b(hire|contact|email|phone|whatsapp|linkedin|github|reach)\b/.test(q)) {
+    return {
+      text: 'You can reach Diwaker directly at ' + p.email + ', call/WhatsApp ' + p.phone + ', or explore his codebases on github.com/' + p.githubUser + '!',
+      emote: 'wink',
+      nav: { target: 'contact', label: 'Open Contact Links' }
+    };
+  }
+  if (/\b(music|song|ipod|track|play)\b/.test(q)) {
+    return {
+      text: 'Need vibes while exploring? Check out the new brushed Dark Titanium DP iPod with an interactive Click Wheel and 6 curated tracks!',
+      emote: 'cool',
+      nav: { target: 'music', label: 'Launch DP iPod' }
+    };
+  }
+  return {
+    text: "Great question! Diwaker is a Full-Stack & AI Engineer (LPU CSE '27 · CGPA 7.24 · Unified Mentor intern) who builds interactive 3D web & Gemini-powered apps like Deceptra-AI and AqarFlow.",
+    emote: 'happy',
+    nav: { target: 'projects', label: 'Explore Flagship Projects' }
+  };
+}
+
+async function queryBotGeminiSession(apiKey, msg, historySlice) {
+  var sys = 'You are OrangeBot inside Diwaker Pandey\'s DP OS portfolio. Facts: LPU B.Tech CSE 27, CGPA 7.24, 12th 82%, 10th 80.6%, Unified Mentor Backend Intern, projects Deceptra-AI, SuppSync, AqarFlow, CivicPulse, InfraPulse3D, GreenThumb. Reply concisely (2-3 sentences) and end with [[EMOTE:<happy|wave|love|excited|wink|cool|think|shocked|cry>]] and optional [[NAV:<about|projects|skills|certs|ach|resume|contact|music|github|proj:deceptra-ai|proj:suppsync|proj:aqarflow|proj:civicpulse>|<Label>]].';
+  var contents = historySlice.map(function (h) { return { role: h.role, parts: [{ text: h.text }] }; });
+  contents.push({ role: 'user', parts: [{ text: msg }] });
+  var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: sys }] },
+      contents: contents,
+      generationConfig: { maxOutputTokens: 220, temperature: 0.45 }
+    })
+  });
+  if (!resp.ok) throw new Error('Gemini session status ' + resp.status);
+  var json = await resp.json();
+  var raw = (json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts || [])
+    .map(function (pt) { return pt.text || ''; }).join('');
+  if (!raw) throw new Error('Empty Gemini response');
+  return parseBotTagResponse(raw);
+}
+
+async function botSend() {
+  if (botBusy) return;
+  var inp = document.getElementById('bot-in');
+  var btn = document.getElementById('bot-send-btn');
+  var box = document.getElementById('bot-msgs');
+  if (!inp || !box) return;
+  var msg = inp.value.trim();
+  if (!msg) return;
+
+  botBusy = true;
+  inp.value = '';
+  if (btn) btn.disabled = true;
+  botAppendMsg('user', msg);
+  botTriggerEmote('think', false);
+
+  var ty = document.createElement('div');
+  ty.className = 'bot-msg-row bot';
+  ty.innerHTML = '<div class="bot-bubble" style="padding:10px 14px"><span style="display:flex;gap:4px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;background:var(--gold);animation:dot1 1.2s infinite"></span><span style="width:6px;height:6px;border-radius:50%;background:var(--gold);animation:dot1 1.2s .2s infinite"></span><span style="width:6px;height:6px;border-radius:50%;background:var(--gold);animation:dot1 1.2s .4s infinite"></span></span></div>';
+  box.appendChild(ty);
+  box.scrollTop = box.scrollHeight;
+
+  var histSnap = botHistory.slice(-6);
+  var result = null;
+  var sKey = botGetSessionKey();
+
+  try {
+    if (sKey) {
+      result = await queryBotGeminiSession(sKey, msg, histSnap);
+    } else if (botIsNetlifyHost()) {
+      var res = await fetch('/.netlify/functions/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg, history: histSnap })
+      });
+      if (res.ok) {
+        result = await res.json();
+      }
+    }
+  } catch (e) {
+    result = null;
+  }
+
+  if (!result || !result.text) {
+    await new Promise(function (resolve) { setTimeout(resolve, sKey || botIsNetlifyHost() ? 80 : 480); });
+    result = askOrangeBotLocal(msg);
+  }
+
+  if (ty.parentNode) ty.parentNode.removeChild(ty);
+  botHistory.push({ role: 'user', text: msg });
+  botHistory.push({ role: 'model', text: result.text });
+  if (botHistory.length > 16) botHistory = botHistory.slice(-16);
+
+  botAppendMsg('bot', result.text, result.nav || null);
+  botTriggerEmote(result.emote || 'happy', true);
+
+  botBusy = false;
+  if (btn) btn.disabled = false;
+}
+
+function botQuick(promptText) {
+  var inp = document.getElementById('bot-in');
+  if (!inp) return;
+  inp.value = promptText;
+  botSend();
+}
 
 // ── SNAKE ─────────────────────────────────────────
 var snkCv, snkCtx, snk, snkFood, snkDir, snkNDir, snkScore, snkBest = 0, snkIv, snkRun = false;

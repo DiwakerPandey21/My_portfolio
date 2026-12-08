@@ -10,6 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./assets/vendor/three/three.module.js",
+    "three/addons/": "./assets/vendor/three/addons/"
+  }
+}
+</script>
 <link rel="stylesheet" href="styles.css"/>
 </head>
 <body>
@@ -135,6 +143,7 @@
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('safari')">Safari</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('calc')">Calculator</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('snake')">Snake Game</div>
+        <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('bot')">OrangeBot 3D AI</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('imsg')">Messages</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('wallpaper')">Wallpaper</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('sys')">System Info</div>
@@ -313,40 +322,58 @@
       <div class="wrs"></div>
     </div>
 
-    <!-- MUSIC PLAYER -->
-    <div class="win" id="win-music" data-w="350" data-h="520">
+    <!-- MUSIC PLAYER (DARK TITANIUM IPOD) -->
+    <div class="win" id="win-music" data-w="296" data-h="468">
       <div class="wbar" id="b-music">
         <div class="wdots"><button type="button" class="wd c" onclick="cw('music')" aria-label="Close">×</button><button type="button" class="wd m" onclick="mw('music')" aria-label="Minimize">−</button><button type="button" class="wd x" onclick="xw('music')" aria-label="Maximize">+</button></div>
-        <div class="wtl">DP Music</div>
+        <div class="wtl">DP iPod</div>
       </div>
-      <div class="wbody" style="overflow:hidden">
-        <div class="mp">
-          <div class="mp-art-bg" id="mp-art-bg"></div>
-          <div class="mp-c">
-            <div class="aa" id="aa"><span style="font-size:2.2rem">♪</span></div>
-            <div class="tr-i">
-              <div class="tr-nm" id="tr-nm">Click a track to play</div>
-              <div class="tr-ar" id="tr-ar">Indian &amp; International Picks</div>
+      <div class="wbody mp-wbody">
+        <div class="ipod-shell">
+          <div class="ipod-screen" id="ipod-screen">
+            <div class="mp-art-bg" id="mp-art-bg"></div>
+            <div class="ipod-hud">
+              <span class="ipod-mode-lbl" id="ipod-mode-lbl">Now Playing</span>
+              <span class="ipod-track-idx" id="ipod-track-idx">0 / 6</span>
+              <div class="music-status paused" id="music-st">
+                <span id="music-st-icon">⏸</span>
+                <span id="music-st-txt">Ready</span>
+              </div>
             </div>
-            <div class="music-status paused" id="music-st">
-              <span id="music-st-icon">⏸</span>
-              <span id="music-st-txt">Ready · Plays in background</span>
+            <div class="ipod-views">
+              <div class="ipod-view ipod-view-now" id="ipod-view-now">
+                <div class="ipod-now-top">
+                  <div class="aa" id="aa"><span style="font-size:1.55rem">♪</span></div>
+                  <div class="tr-i">
+                    <div class="tr-nm" id="tr-nm">Click Play or Menu</div>
+                    <div class="tr-ar" id="tr-ar">DP Audio · 6 Tracks</div>
+                  </div>
+                </div>
+                <div class="prog">
+                  <div class="prog-b" onclick="seekTr(event)" title="Seek track"><div class="prog-f" id="prog-f"></div></div>
+                  <div class="prog-ts"><span id="t-c">0:00</span><span id="t-t">0:00</span></div>
+                </div>
+                <div class="vol">
+                  <span class="vol-i">VOL</span>
+                  <div class="vol-b" onclick="setVol(event)" title="Adjust volume"><div class="vol-f" id="vol-f"></div></div>
+                  <span class="vol-i" id="ipod-vol-pct">75</span>
+                </div>
+              </div>
+              <div class="ipod-view ipod-view-menu" id="ipod-view-menu">
+                <div class="pl" id="pl-l"></div>
+              </div>
             </div>
-            <div class="mc2">
-              <button type="button" class="mc-b" onclick="prevTr()" aria-label="Previous track">⏮</button>
-              <button type="button" class="mc-p" id="mc-p" onclick="togglePlay()" aria-label="Play or pause">▶</button>
-              <button type="button" class="mc-b" onclick="nextTr()" aria-label="Next track">⏭</button>
+          </div>
+          <div class="ipod-wheel-wrap">
+            <div class="ipod-wheel" role="group" aria-label="iPod Click Wheel controls">
+              <button type="button" class="ipod-wbtn ipod-top" id="ipod-menu-btn" onclick="ipodToggleMenu()" aria-label="Toggle Playlist Menu">MENU</button>
+              <button type="button" class="ipod-wbtn ipod-left" onclick="prevTr()" aria-label="Previous track">⏮</button>
+              <button type="button" class="ipod-wbtn ipod-right" onclick="nextTr()" aria-label="Next track">⏭</button>
+              <button type="button" class="ipod-wbtn ipod-bottom" id="mc-p" onclick="togglePlay()" aria-label="Play or pause">▶</button>
+              <button type="button" class="ipod-center" onclick="ipodCenter()" aria-label="Center Select Button">
+                <span class="ipod-center-dot"></span>
+              </button>
             </div>
-            <div class="prog">
-              <div class="prog-b" onclick="seekTr(event)"><div class="prog-f" id="prog-f"></div></div>
-              <div class="prog-ts"><span id="t-c">0:00</span><span id="t-t">0:00</span></div>
-            </div>
-            <div class="vol">
-              <span class="vol-i">VOL</span>
-              <div class="vol-b" onclick="setVol(event)"><div class="vol-f" id="vol-f"></div></div>
-              <span class="vol-i">100</span>
-            </div>
-            <div class="pl" id="pl-l"></div>
           </div>
         </div>
         <div id="ytc" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;bottom:0;right:0"></div>
@@ -488,6 +515,93 @@
       </div>
     </div>
 
+    <!-- 3D ORANGEBOT GEMINI AI CHATBOT -->
+    <div class="win" id="win-bot" data-w="790" data-h="515">
+      <div class="wbar" id="b-bot">
+        <div class="wdots"><button type="button" class="wd c" onclick="cw('bot')" aria-label="Close">×</button><button type="button" class="wd m" onclick="mw('bot')" aria-label="Minimize">−</button><button type="button" class="wd x" onclick="xw('bot')" aria-label="Maximize">+</button></div>
+        <div class="wtl">OrangeBot AI — 3D Gemini Companion</div>
+      </div>
+      <div class="wbody" style="overflow:hidden">
+        <div class="bot-shell">
+          <div class="bot-stage-col">
+            <div class="bot-stage-hd">
+              <div class="bot-st-pill"><span class="bot-st-dot" id="bot-st-dot"></span><span id="bot-st-txt">Loading 3D...</span></div>
+              <span class="bot-stage-hint" id="bot-emote-caption">Wave · Click Bot</span>
+            </div>
+            <div class="bot-stage-box">
+              <div class="bot-loader" id="bot-loader">
+                <div class="bot-loader-ring"></div>
+                <span>Waking 3D OrangeBot <b id="bot-load-pct">0%</b></span>
+              </div>
+              <div id="bot-canvas-host" class="bot-canvas-host"></div>
+              <div class="bot-orbit-pill">
+                <span>DRAG 360°</span>
+                <span class="bot-pill-sep">•</span>
+                <button type="button" class="bot-reset-btn" onclick="botResetCam()" aria-label="Reset 3D camera">RESET</button>
+              </div>
+            </div>
+            <div class="bot-emote-bar" role="group" aria-label="OrangeBot expressions">
+              <button type="button" class="bot-echip on" data-emote="wave" onclick="botTriggerEmote('wave', true)">👋 Hi</button>
+              <button type="button" class="bot-echip" data-emote="happy" onclick="botTriggerEmote('happy', true)">😊 Happy</button>
+              <button type="button" class="bot-echip" data-emote="love" onclick="botTriggerEmote('love', true)">😍 Smile</button>
+              <button type="button" class="bot-echip" data-emote="excited" onclick="botTriggerEmote('excited', true)">🤩 Hyped</button>
+              <button type="button" class="bot-echip" data-emote="wink" onclick="botTriggerEmote('wink', true)">😉 Wink</button>
+              <button type="button" class="bot-echip" data-emote="cool" onclick="botTriggerEmote('cool', true)">😎 Cool</button>
+              <button type="button" class="bot-echip" data-emote="think" onclick="botTriggerEmote('think', true)">🤔 Think</button>
+              <button type="button" class="bot-echip" data-emote="shocked" onclick="botTriggerEmote('shocked', true)">😲 Shock</button>
+              <button type="button" class="bot-echip" data-emote="cry" onclick="botTriggerEmote('cry', true)">🥺 Puppy</button>
+            </div>
+          </div>
+
+          <div class="bot-chat-col">
+            <div class="bot-chat-hd">
+              <div class="bot-chat-id">
+                <div class="bot-av-mini" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 36 36" fill="none">
+                    <circle cx="18" cy="18" r="17" fill="#FF9500" stroke="#fff" stroke-width="1.5"/>
+                    <rect x="7" y="10" width="22" height="15" rx="6" fill="#0B0C10"/>
+                    <circle cx="13.5" cy="16.5" r="2.2" fill="#fff"/>
+                    <circle cx="22.5" cy="16.5" r="2.2" fill="#fff"/>
+                    <path d="M13 21.5Q18 24.5 23 21.5" stroke="#FF9500" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="bot-chat-name">OrangeBot · Gemini AI</div>
+                  <div class="bot-chat-sub" id="bot-mode-sub">Initializing engine...</div>
+                </div>
+              </div>
+              <div class="bot-chat-acts">
+                <button type="button" class="bot-top-btn" id="bot-key-btn" onclick="botToggleKeyDrawer()" title="Optional temporary Gemini API key for local testing">Key</button>
+                <button type="button" class="bot-top-btn" onclick="botResetChat()">Clear</button>
+              </div>
+            </div>
+
+            <div class="bot-key-drawer" id="bot-key-drawer">
+              <input id="bot-key-inp" type="password" autocomplete="off" placeholder="Optional session Gemini API key (sessionStorage only)..." aria-label="Session Gemini API key"/>
+              <button type="button" class="bot-kd-save" onclick="botSaveSessionKey()">Use Key</button>
+              <button type="button" class="bot-kd-clr" onclick="botClearSessionKey()">Reset</button>
+            </div>
+
+            <div class="bot-msgs" id="bot-msgs"></div>
+
+            <div class="bot-prompts">
+              <button type="button" class="bot-qchip" onclick="botQuick('Hi OrangeBot! Say hello!')">👋 Say hello</button>
+              <button type="button" class="bot-qchip" onclick="botQuick('Tell me about Diwaker\'s Unified Mentor internship')">Unified Mentor?</button>
+              <button type="button" class="bot-qchip" onclick="botQuick('Show me Deceptra-AI project')">Deceptra-AI</button>
+              <button type="button" class="bot-qchip" onclick="botQuick('What are Diwaker\'s CGPA, stack, and top wins?')">Stack &amp; CGPA</button>
+              <button type="button" class="bot-qchip" onclick="botQuick('Give me a shocked reaction!')">😲 Shock me!</button>
+            </div>
+
+            <div class="bot-compose">
+              <input id="bot-in" type="text" placeholder="Ask about projects, skills, or click an expression..." onkeydown="if(event.key==='Enter')botSend()" aria-label="Ask OrangeBot AI"/>
+              <button type="button" class="bot-send-btn" id="bot-send-btn" onclick="botSend()" aria-label="Send prompt">↑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wrs"></div>
+    </div>
+
     <!-- NOTEPAD -->
     <div class="win" id="win-notepad" data-w="420" data-h="360">
       <div class="wbar" id="b-notepad">
@@ -555,7 +669,8 @@
     <div class="ctx-i" role="menuitem" tabindex="0" onclick="addSticky()">New Sticky Note</div>
     <div class="ctx-sep"></div>
     <div class="ctx-i" role="menuitem" tabindex="0" onclick="ow('term')">Terminal (⌘K)</div>
-    <div class="ctx-i" role="menuitem" tabindex="0" onclick="ow('music')">Music Player</div>
+    <div class="ctx-i" role="menuitem" tabindex="0" onclick="ow('music')">iPod Music</div>
+    <div class="ctx-i" role="menuitem" tabindex="0" onclick="ow('bot')">OrangeBot 3D AI</div>
     <div class="ctx-i" role="menuitem" tabindex="0" onclick="ow('snake')">Snake Game</div>
     <div class="ctx-sep"></div>
     <div class="ctx-i" role="menuitem" tabindex="0" onclick="spotToggle()">Spotlight Search</div>
