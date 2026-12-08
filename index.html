@@ -132,6 +132,8 @@
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('certs')">Certifications</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('ach')">Achievements</div>
         <div class="dd-i" role="menuitem" tabindex="0" onclick="ow('github')">GitHub Stats</div>
+        <div class="dd-sep"></div>
+        <div class="dd-i" id="mb-hero-toggle" role="menuitem" tabindex="0" onclick="toggleHeroCard()">Hide Intro Card</div>
       </div>
     </div>
 
@@ -207,6 +209,7 @@
     </aside>
 
     <div id="desk-hero"></div>
+    <button type="button" id="dh-restore-pill" class="dh-restore-pill" onclick="toggleHeroCard(true)" aria-label="Show Intro Card">✨ Show Intro Card</button>
     <div id="pocket-home"></div>
   </section>
 
@@ -535,9 +538,9 @@
               </div>
               <div id="bot-canvas-host" class="bot-canvas-host"></div>
               <div class="bot-orbit-pill">
-                <span>DRAG 360°</span>
+                <span id="bot-pill-mode">DRAG 360°</span>
                 <span class="bot-pill-sep">•</span>
-                <button type="button" class="bot-reset-btn" onclick="botResetCam()" aria-label="Reset 3D camera">RESET</button>
+                <button type="button" class="bot-reset-btn" id="bot-pill-act" onclick="botPillAction()" aria-label="Reset 3D camera or retry 3D">RESET</button>
               </div>
             </div>
             <div class="bot-emote-bar" role="group" aria-label="OrangeBot expressions">
@@ -675,6 +678,7 @@
     <div class="ctx-sep"></div>
     <div class="ctx-i" role="menuitem" tabindex="0" onclick="spotToggle()">Spotlight Search</div>
     <div class="ctx-i" role="menuitem" tabindex="0" onclick="ow('wallpaper')">Change Wallpaper</div>
+    <div class="ctx-i" id="ctx-hero-toggle" role="menuitem" tabindex="0" onclick="toggleHeroCard()">Hide Intro Card</div>
   </div>
 
   <!-- LIGHTBOX -->

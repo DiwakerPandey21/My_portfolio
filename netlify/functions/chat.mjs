@@ -76,15 +76,36 @@ export function parseGuideTags(rawText) {
 }
 
 function getEnvApiKey() {
+  let raw = '';
   try {
     if (typeof Netlify !== 'undefined' && Netlify.env && typeof Netlify.env.get === 'function') {
-      const k = Netlify.env.get('GEMINI_API_KEY');
-      if (k) return String(k).trim();
+      raw = Netlify.env.get('GEMINI_API_KEY') || '';
     }
   } catch {}
-  return typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY
-    ? String(process.env.GEMINI_API_KEY).trim()
-    : '';
+  if (!raw && typeof process !== 'undefined' && process.env && process.env.GEMINI_API_KEY) {
+    raw = process.env.GEMINI_API_KEY;
+  }
+  return String(raw || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .replace(/^GEMINI_API_KEY\s*=\s*/i, '')
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+}
+
+function sanitizeUpstreamReason(rawBody, status) {
+  let msg = '';
+  try {
+    const parsed = JSON.parse(rawBody || '{}');
+    if (parsed && parsed.error && typeof parsed.error.message === 'string') {
+      msg = parsed.error.message;
+    }
+  } catch {
+    msg = String(rawBody || '');
+  }
+  msg = msg.replace(/AIza[0-9A-Za-z_-]{8,}/g, '[REDACTED_KEY]').replace(/\s+/g, ' ').trim();
+  if (!msg) return `HTTP ${status}`;
+  return msg.slice(0, 120);
 }
 
 async function callGemini(apiKey, model, contents) {
@@ -98,7 +119,7 @@ async function callGemini(apiKey, model, contents) {
       systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
       contents,
       generationConfig: {
-        maxOutputTokens: 240,
+        maxOutputTokens: 280,
         temperature: 0.48
       }
     })
@@ -117,16 +138,16 @@ export default async function handler(req) {
     });
   }
 
+  const strict = new URL(req.url, 'http://localhost').searchParams.get('strict') === '1';
   const apiKey = getEnvApiKey();
   if (!apiKey) {
-    const strict = new URL(req.url, 'http://localhost').searchParams.get('strict') === '1';
     if (strict) {
       return new Response(JSON.stringify({ error: 'GEMINI_API_KEY not configured on server.' }), {
         status: 503,
         headers: CORS_HEADERS
       });
     }
-    return new Response(JSON.stringify({ unconfigured: true, text: '' }), {
+    return new Response(JSON.stringify({ unconfigured: true, fallback: true, text: '' }), {
       status: 200,
       headers: CORS_HEADERS
     });
@@ -161,14 +182,33 @@ export default async function handler(req) {
   contents.push({ role: 'user', parts: [{ text: message }] });
 
   try {
-    let upstream = await callGemini(apiKey, 'gemini-2.5-flash', contents);
-    if (upstream.status === 404) {
-      upstream = await callGemini(apiKey, 'gemini-2.0-flash', contents);
+    let usedModel = 'gemini-2.5-flash';
+    let upstream = await callGemini(apiKey, usedModel, contents);
+    let errText = upstream.ok ? '' : await upstream.text();
+
+    const isKeyReject = /api[ _-]?key|permission|referrer|expired/i.test(errText);
+    if (!upstream.ok && !isKeyReject && (upstream.status === 404 || upstream.status === 400)) {
+      usedModel = 'gemini-2.0-flash';
+      upstream = await callGemini(apiKey, usedModel, contents);
+      errText = upstream.ok ? '' : await upstream.text();
     }
 
     if (!upstream.ok) {
-      return new Response(JSON.stringify({ error: 'Gemini upstream request failed.', status: upstream.status }), {
-        status: 502,
+      const upstreamReason = sanitizeUpstreamReason(errText, upstream.status);
+      if (strict) {
+        return new Response(JSON.stringify({ error: 'Gemini upstream request failed.', status: upstream.status, upstreamReason }), {
+          status: 502,
+          headers: CORS_HEADERS
+        });
+      }
+      return new Response(JSON.stringify({
+        fallback: true,
+        upstreamStatus: upstream.status,
+        upstreamReason,
+        model: usedModel,
+        text: ''
+      }), {
+        status: 200,
         headers: CORS_HEADERS
       });
     }
@@ -180,8 +220,14 @@ export default async function handler(req) {
       .trim() || '';
 
     if (!rawText) {
-      return new Response(JSON.stringify({ error: 'Empty response from Gemini model.' }), {
-        status: 502,
+      if (strict) {
+        return new Response(JSON.stringify({ error: 'Empty response from Gemini model.' }), {
+          status: 502,
+          headers: CORS_HEADERS
+        });
+      }
+      return new Response(JSON.stringify({ fallback: true, upstreamStatus: 200, upstreamReason: 'Empty model output', text: '' }), {
+        status: 200,
         headers: CORS_HEADERS
       });
     }
@@ -190,14 +236,26 @@ export default async function handler(req) {
     return new Response(JSON.stringify({
       text: parsed.text || 'Here is what I found in Diwaker’s portfolio!',
       emote: parsed.emote,
-      nav: parsed.nav
+      nav: parsed.nav,
+      model: usedModel
     }), {
       status: 200,
       headers: CORS_HEADERS
     });
-  } catch {
-    return new Response(JSON.stringify({ error: 'Unable to reach Gemini API right now.' }), {
-      status: 500,
+  } catch (err) {
+    if (strict) {
+      return new Response(JSON.stringify({ error: 'Unable to reach Gemini API right now.' }), {
+        status: 500,
+        headers: CORS_HEADERS
+      });
+    }
+    return new Response(JSON.stringify({
+      fallback: true,
+      upstreamStatus: 500,
+      upstreamReason: sanitizeUpstreamReason(err && err.message ? err.message : 'Network failure', 500),
+      text: ''
+    }), {
+      status: 200,
       headers: CORS_HEADERS
     });
   }

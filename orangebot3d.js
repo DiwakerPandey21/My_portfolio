@@ -388,6 +388,7 @@ function createSoftShadowTexture() {
  */
 export function mountOrangeBotStage(containerEl, options = {}) {
   const noopApi = {
+    isFallback: true,
     setEmote() {},
     getEmote() { return 'wave'; },
     resetView() {},
@@ -677,9 +678,8 @@ export function mountOrangeBotStage(containerEl, options = {}) {
         options.onProgress?.(Math.min(96, Math.round((evt.loaded / evt.total) * 100)));
       }
     },
-    (err) => {
+    () => {
       options.onError?.('3D OrangeBot could not load.');
-      if (err) console.warn('OrangeBot GLB error:', err);
     }
   );
 
@@ -987,6 +987,7 @@ export function mountOrangeBotStage(containerEl, options = {}) {
   animate();
 
   return {
+    isFallback: false,
     setEmote(emote) {
       const next = BOT_EMOTES.includes(emote) ? emote : 'happy';
       currentEmote = next;
