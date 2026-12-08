@@ -1,6 +1,6 @@
-# DP_OS v4 — Interactive OS Portfolio 🚀
+# DP_OS  — Interactive OS Portfolio 🚀
 
-Welcome to **DP_OS v4**, my personal and professional portfolio designed as a fully functional, interactive, web-based Operating System. Built entirely from scratch using Vanilla web technologies, this portfolio offers visitors a unique, immersive experience to explore my software engineering journey.
+Welcome to **DP_OS **, my personal and professional portfolio designed as a fully functional, interactive, web-based Operating System. Built entirely from scratch using Vanilla web technologies, this portfolio offers visitors a unique, immersive experience to explore my software engineering journey.
 
 ## ✨ Features
 
@@ -21,28 +21,6 @@ No heavy frameworks. Just pure, performant code:
 - **Vanilla JavaScript (ES6+)**: Complete DOM Manipulation, state management, complex window-dragging constraints, event listeners, and API hooking.
 - **HTML5 Canvas API**: High-performance pixel manipulation and visual rendering for the desktop backdrop.
 
-## 🚀 Running Locally
-
-Because DP_OS v4 is built with straightforward web technologies, there is no complex build step or transpilation required!
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/DiwakerPandey21/My_portfolio.git
-   ```
-2. Navigate into the project directory:
-   ```bash
-   cd My_portfolio
-   ```
-3. Use any local development static server to run it. For example, using Node.js:
-   ```bash
-   npx serve .
-   ```
-   Or using Python:
-   ```bash
-   python3 -m http.server
-   ```
-4. Open your browser and go to `http://localhost:3000` (or the port specified by your server).
-5. **Login Hint:** Use the password `123a` to unlock the computer!
 
 ## 👨‍💻 About Me
 
