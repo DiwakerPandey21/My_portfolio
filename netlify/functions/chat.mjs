@@ -119,7 +119,7 @@ async function callGemini(apiKey, model, contents) {
       systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
       contents,
       generationConfig: {
-        maxOutputTokens: 280,
+        maxOutputTokens: 450,
         temperature: 0.48
       }
     })
@@ -182,28 +182,58 @@ export default async function handler(req) {
   contents.push({ role: 'user', parts: [{ text: message }] });
 
   try {
-    let usedModel = 'gemini-2.5-flash';
-    let upstream = await callGemini(apiKey, usedModel, contents);
-    let errText = upstream.ok ? '' : await upstream.text();
+    const candidates = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+    let usedModel = candidates[0];
+    let upstream = null;
+    let errText = '';
+    const tried = new Set();
 
-    const isKeyReject = /api[ _-]?key|permission|referrer|expired/i.test(errText);
-    if (!upstream.ok && !isKeyReject && (upstream.status === 404 || upstream.status === 400)) {
-      usedModel = 'gemini-2.0-flash';
+    for (let i = 0; i < candidates.length; i++) {
+      usedModel = candidates[i];
+      tried.add(usedModel);
       upstream = await callGemini(apiKey, usedModel, contents);
-      errText = upstream.ok ? '' : await upstream.text();
+      if (upstream.ok) break;
+      errText = await upstream.text();
+      if (/api[ _-]?key|permission|referrer|expired/i.test(errText)) break;
+      const hintMatch = errText.match(/models\/(gemini-[a-z0-9.-]+)/i);
+      if (hintMatch && !tried.has(hintMatch[1])) {
+        candidates.splice(i + 1, 0, hintMatch[1]);
+      }
     }
 
-    if (!upstream.ok) {
-      const upstreamReason = sanitizeUpstreamReason(errText, upstream.status);
+    // Dynamic self-healing fallback via ListModels if all preset aliases fail (non-key error)
+    if (!upstream?.ok && !/api[ _-]?key|permission|referrer|expired/i.test(errText)) {
+      try {
+        const listResp = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': apiKey }
+        });
+        if (listResp.ok) {
+          const listJson = await listResp.json();
+          const avail = (listJson.models || [])
+            .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map((m) => String(m.name || '').replace(/^models\//, ''))
+            .filter((n) => n && !tried.has(n));
+          const pick = avail.find((n) => /flash/i.test(n) && !/image|tts|audio|live|thinking/i.test(n)) || avail[0];
+          if (pick) {
+            usedModel = pick;
+            upstream = await callGemini(apiKey, usedModel, contents);
+            errText = upstream.ok ? '' : await upstream.text();
+          }
+        }
+      } catch {}
+    }
+
+    if (!upstream || !upstream.ok) {
+      const upstreamReason = sanitizeUpstreamReason(errText, upstream ? upstream.status : 502);
       if (strict) {
-        return new Response(JSON.stringify({ error: 'Gemini upstream request failed.', status: upstream.status, upstreamReason }), {
+        return new Response(JSON.stringify({ error: 'Gemini upstream request failed.', status: upstream ? upstream.status : 502, upstreamReason }), {
           status: 502,
           headers: CORS_HEADERS
         });
       }
       return new Response(JSON.stringify({
         fallback: true,
-        upstreamStatus: upstream.status,
+        upstreamStatus: upstream ? upstream.status : 502,
         upstreamReason,
         model: usedModel,
         text: ''
