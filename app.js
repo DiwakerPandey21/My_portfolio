@@ -2514,7 +2514,7 @@ async function queryBotGeminiSession(apiKey, msg, historySlice) {
   var sys = 'You are OrangeBot inside Diwaker Pandey\'s DP OS portfolio. Facts: LPU B.Tech CSE 27, CGPA 7.24, 12th 82%, 10th 80.6%, Unified Mentor Backend Intern, projects Deceptra-AI, SuppSync, AqarFlow, CivicPulse, InfraPulse3D, GreenThumb. Reply concisely (2-3 sentences) and end with [[EMOTE:<happy|wave|love|excited|wink|cool|think|shocked|cry>]] and optional [[NAV:<about|projects|skills|certs|ach|resume|contact|music|github|proj:deceptra-ai|proj:suppsync|proj:aqarflow|proj:civicpulse>|<Label>]].';
   var contents = historySlice.map(function (h) { return { role: h.role, parts: [{ text: h.text }] }; });
   contents.push({ role: 'user', parts: [{ text: msg }] });
-  var models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+  var models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
   var resp = null;
   for (var i = 0; i < models.length; i++) {
     resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent', {

@@ -182,7 +182,7 @@ export default async function handler(req) {
   contents.push({ role: 'user', parts: [{ text: message }] });
 
   try {
-    const candidates = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+    const candidates = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'];
     let usedModel = candidates[0];
     let upstream = null;
     let errText = '';
